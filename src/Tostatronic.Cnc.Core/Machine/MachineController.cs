@@ -530,6 +530,103 @@ public sealed class MachineController : IDisposable
         }
     }
 
+    // ---- IR A POSICIÓN ----
+
+    /// <summary>
+    /// Mueve a una posición de trabajo en mm (ejes null = no se mueven). Con
+    /// <paramref name="relative"/> los valores son distancias desde la posición actual.
+    /// Si Z sube, sube primero y luego va en XY; si Z baja, primero XY y al final Z.
+    /// Va con la cabecera de sonda: un toque detiene el movimiento y fija Z0, igual que el jog.
+    /// </summary>
+    public async Task MoveToAsync(double? xMm, double? yMm, double? zMm, bool relative)
+    {
+        if (!IsConnected) return;
+        if (xMm == null && yMm == null && zMm == null) return;
+
+        long Target(Axis axis, double? mm, long cur) => mm is double v
+            ? (relative ? cur + Settings.StepsFromMm(axis, v) : Settings.StepsFromMm(axis, v))
+            : cur;
+        var start = Position;
+        var target = new StepPosition(
+            Target(Axis.X, xMm, start.X),
+            Target(Axis.Y, yMm, start.Y),
+            Target(Axis.Z, zMm, start.Z));
+
+        double dxMm = Settings.MmFromSteps(Axis.X, Math.Abs(target.X - start.X));
+        double dyMm = Settings.MmFromSteps(Axis.Y, Math.Abs(target.Y - start.Y));
+        if (dxMm > Settings.TravelXMm + 1e-6 || dyMm > Settings.TravelYMm + 1e-6)
+        {
+            RaiseWarning($"El movimiento ({dxMm:F1} mm en X, {dyMm:F1} mm en Y) es mayor que el recorrido " +
+                         $"de la máquina ({Settings.TravelXMm:F0} × {Settings.TravelYMm:F0} mm); no se mueve.");
+            return;
+        }
+
+        if (ProbeLatch)
+        {
+            if (target.Z > start.Z && target.X == start.X && target.Y == start.Y)
+            {
+                ProbeLatch = false;
+                Changed?.Invoke();
+            }
+            else
+            {
+                RaiseWarning("Sonda en contacto: primero sube Z (Z+).");
+                return;
+            }
+        }
+        if (Status is MachineStatus.Ejecutando or MachineStatus.Regresando or MachineStatus.EsperandoHerramienta
+            or MachineStatus.Calibrando)
+        {
+            RaiseWarning("Hay un trabajo en curso; páusalo o detenlo antes de mover.");
+            return;
+        }
+        if (!TryAcquireActivity()) { RaiseWarning("Hay otra operación en curso."); return; }
+        SetStatus(MachineStatus.Jog);
+        try
+        {
+            var ct = _estopCts.Token;
+            var legs = new List<StepPosition>(2);
+            if (target.Z > start.Z)
+            {
+                legs.Add(start with { Z = target.Z });
+                legs.Add(target);
+            }
+            else
+            {
+                legs.Add(target with { Z = start.Z });
+                legs.Add(target);
+            }
+
+            foreach (var leg in legs)
+            {
+                var reply = await PlannedMoveAsync(leg, PacketEncoder.ProbeHeader, ct).ConfigureAwait(false);
+                if (reply == null) continue;
+                if (reply.Value.Kind == MachineNotification.ProbeTouch)
+                    HandleProbeTouchManual();
+                else if (reply.Value.Kind == MachineNotification.Released)
+                {
+                    SetSpindleFlag(false);
+                    RaiseWarning("Máquina liberada; movimiento detenido.");
+                }
+                else if (reply.Value.Kind == MachineNotification.SpindleOverload)
+                {
+                    SetSpindleFlag(false);
+                    RaiseWarning("Husillo sobrecargado; movimiento detenido.");
+                }
+                return;
+            }
+            RaiseLog($"En X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm.");
+        }
+        catch (OperationCanceledException) { }
+        catch (MachineTimeoutException) { RaiseWarning("La máquina no envió la señal durante el movimiento."); }
+        finally
+        {
+            if (Status == MachineStatus.Jog)
+                SetStatus(IsConnected ? MachineStatus.Inactivo : MachineStatus.SinConexion);
+            ReleaseActivity();
+        }
+    }
+
     // ---- GO ZERO ----
 
     public async Task GoToZeroAsync()

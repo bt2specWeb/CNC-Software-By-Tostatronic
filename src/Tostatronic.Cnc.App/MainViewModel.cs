@@ -218,6 +218,47 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand] private void EStop() => Machine.EmergencyStop();
     [RelayCommand] private void ClearWarning() => LastWarning = "";
 
+    // ---- ir a posición ----
+
+    [ObservableProperty] private string targetX = "";
+    [ObservableProperty] private string targetY = "";
+    [ObservableProperty] private string targetZ = "";
+    /// <summary>false = posición absoluta de trabajo; true = mover esa distancia desde donde está.</summary>
+    [ObservableProperty] private bool moveRelative;
+
+    [RelayCommand] private Task GoToX() => GoToAsync(TargetX, null, null);
+    [RelayCommand] private Task GoToY() => GoToAsync(null, TargetY, null);
+    [RelayCommand] private Task GoToZ() => GoToAsync(null, null, TargetZ);
+    [RelayCommand] private Task GoToXyz() => GoToAsync(TargetX, TargetY, TargetZ);
+
+    private async Task GoToAsync(string? x, string? y, string? z)
+    {
+        if (!TryParseMm(x, "X", out var vx) || !TryParseMm(y, "Y", out var vy) || !TryParseMm(z, "Z", out var vz))
+            return;
+        if (vx == null && vy == null && vz == null)
+        {
+            LastWarning = "Escribe un valor en mm para X, Y o Z.";
+            return;
+        }
+        await Machine.MoveToAsync(vx, vy, vz, MoveRelative);
+    }
+
+    /// <summary>Acepta punto o coma decimal; vacío = no mover ese eje.</summary>
+    private bool TryParseMm(string? text, string axis, out double? value)
+    {
+        value = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        var t = text.Trim().Replace(',', '.');
+        if (double.TryParse(t, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var v) && double.IsFinite(v))
+        {
+            value = v;
+            return true;
+        }
+        LastWarning = $"Valor de {axis} no válido: \"{text}\".";
+        return false;
+    }
+
     // ---- jog desde la vista (presionar/soltar) ----
 
     public void JogPress(Axis axis, int dir)

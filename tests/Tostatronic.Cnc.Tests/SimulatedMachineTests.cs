@@ -144,6 +144,49 @@ public class SimulatedMachineTests
     }
 
     [Fact]
+    public async Task IrAPosicionAbsolutaYRelativa()
+    {
+        using var c = await ConnectAsync();
+        long simX0 = c.Simulator!.XSteps, simY0 = c.Simulator.YSteps;
+
+        await c.MoveToAsync(50, 20.5, null, relative: false);
+        Assert.Equal(12500, c.XSteps);   // 50 mm
+        Assert.Equal(5125, c.YSteps);    // 20.5 mm
+        Assert.Equal(0, c.ZSteps);
+        Assert.Equal(simX0 + 12500, c.Simulator.XSteps);
+        Assert.Equal(simY0 + 5125, c.Simulator.YSteps);
+
+        await c.MoveToAsync(-10, null, null, relative: true);
+        Assert.Equal(10000, c.XSteps);   // 50 − 10 = 40 mm
+        Assert.Equal(5125, c.YSteps);
+
+        await c.MoveToAsync(null, null, 3, relative: false);
+        Assert.Equal(750, c.ZSteps);
+        Assert.Equal(MachineStatus.Inactivo, c.Status);
+    }
+
+    [Fact]
+    public async Task IrAPosicionRechazaMasQueElRecorrido()
+    {
+        using var c = await ConnectAsync();
+        string? aviso = null;
+        c.Warning += m => aviso = m;
+        await c.MoveToAsync(c.Settings.TravelXMm + 10, null, null, relative: false);
+        Assert.Equal(0, c.XSteps);
+        Assert.NotNull(aviso);
+    }
+
+    [Fact]
+    public async Task IrAPosicionEnZSeDetieneAlTocar()
+    {
+        using var c = await ConnectAsync();
+        await c.MoveToAsync(null, null, -10, relative: false); // placa simulada a −5 mm
+        Assert.True(c.ProbeLatch);
+        Assert.Equal(0, c.ZSteps);
+        Assert.Equal(-1250, c.Simulator!.ZSteps);
+    }
+
+    [Fact]
     public async Task GoZeroRegresaAlCeroDeTrabajo()
     {
         using var c = await ConnectAsync();
