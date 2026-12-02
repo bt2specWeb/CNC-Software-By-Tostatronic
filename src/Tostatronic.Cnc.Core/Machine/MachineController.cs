@@ -83,6 +83,12 @@ public sealed class MachineController : IDisposable
     /// <summary>Hay una calibración a medias (se perdió la señal); CALIBRAR ALTURA la continúa.</summary>
     public bool HasPausedCalibration => _levelSession != null && Status != MachineStatus.Calibrando;
 
+    /// <summary>Mapa de la calibración en curso o pausada (para dibujar sus puntos); null si no hay.</summary>
+    public LevelingMap? CalibrationMap => _levelSession?.Map;
+
+    /// <summary>Cuántos puntos de <see cref="CalibrationMap"/> ya se sondearon.</summary>
+    public int CalibrationDone => _levelSession?.NextIndex ?? 0;
+
     /// <summary>Aplicar el mapa de alturas a los trabajos (se toma al iniciar cada trabajo).</summary>
     public bool ApplyLeveling { get; set; }
 
@@ -854,7 +860,7 @@ public sealed class MachineController : IDisposable
                 // los pasos de bajada que la máquina descartó tras el toque)
                 long z = (long)sign * (r0 - ri);
                 ZSteps = z;
-                map.SetOffset(p.Cell, (int)z);
+                map.SetOffset(p.Cell, (int)z, p.XSteps, p.YSteps);
                 done++;
                 session.NextIndex = i + 1;
                 session.Done = done;

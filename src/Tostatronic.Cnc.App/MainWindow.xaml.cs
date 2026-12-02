@@ -3,6 +3,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using Tostatronic.Cnc.Core.GCode;
+using Tostatronic.Cnc.Core.Leveling;
 using Tostatronic.Cnc.Core.Motion;
 
 namespace Tostatronic.Cnc.App;
@@ -21,7 +24,69 @@ public partial class MainWindow : Window
             if (ConsoleList.Items.Count > 0)
                 ConsoleList.ScrollIntoView(ConsoleList.Items[^1]);
         };
+        _vm.ProgramChanged += RebuildJobView;
+        _viewTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(120) };
+        _viewTimer.Tick += (_, _) => RefreshJobView();
+        _viewTimer.Start();
         Loaded += (_, _) => HandleStartupArgs(App.StartupArgs);
+    }
+
+    // ---- vista en vivo de la trayectoria ----
+
+    private readonly DispatcherTimer _viewTimer;
+    private ToolpathModel? _toolpath;
+    private LevelingMap? _probeMap;
+    private List<Point>? _probePoints;
+
+    /// <summary>Reconstruye la trayectoria dibujada a partir del programa cargado.</summary>
+    private void RebuildJobView()
+    {
+        var program = _vm.Machine.Program;
+        try { _toolpath = program != null ? ToolpathModel.Build(program) : null; }
+        catch (Exception) { _toolpath = null; }
+        JobView.SetModel(_toolpath);
+        RefreshJobView();
+    }
+
+    /// <summary>Avance del trabajo, posición de la herramienta y puntos de calibración (≈8 veces por segundo).</summary>
+    private void RefreshJobView()
+    {
+        var m = _vm.Machine;
+        JobView.SetTool(m.Xmm, m.Ymm, m.IsConnected);
+
+        int done = 0;
+        if (_toolpath != null && m.Job is { IsStarted: true } job && ReferenceEquals(job.Program, m.Program))
+            done = job.IsFinished ? _toolpath.Segments.Count : _toolpath.DoneCountFor(job.CurrentSourceLine - 1);
+        JobView.SetProgress(done);
+
+        // puntos de sondeo: los de la calibración en curso/pausada o los del mapa ya medido
+        var map = m.CalibrationMap ?? m.Leveling;
+        if (!ReferenceEquals(map, _probeMap))
+        {
+            _probeMap = map;
+            _probePoints = null;
+            if (map != null)
+            {
+                var s = m.Settings;
+                _probePoints = new List<Point>();
+                if (map.ProbePoints.Count > 0)
+                {
+                    foreach (var p in map.ProbePoints)
+                        _probePoints.Add(new Point(s.MmFromSteps(Axis.X, p.XSteps), s.MmFromSteps(Axis.Y, p.YSteps)));
+                }
+                else
+                {
+                    // mapa cargado de archivo: solo trae las posiciones medidas
+                    foreach (var cell in map.Offsets.Keys)
+                        if (map.TryGetSamplePosition(cell, out long x, out long y))
+                            _probePoints.Add(new Point(s.MmFromSteps(Axis.X, x), s.MmFromSteps(Axis.Y, y)));
+                }
+            }
+        }
+        int probed = _probePoints == null ? 0
+            : m.CalibrationMap != null ? m.CalibrationDone
+            : _probePoints.Count;
+        JobView.SetProbePoints(_probePoints, probed);
     }
 
     private void HandleStartupArgs(string[] args)
@@ -122,6 +187,7 @@ public partial class MainWindow : Window
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        _viewTimer.Stop();
         _vm.Shutdown();
     }
 }

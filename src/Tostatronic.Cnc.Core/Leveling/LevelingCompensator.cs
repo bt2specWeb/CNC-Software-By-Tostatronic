@@ -3,8 +3,9 @@ namespace Tostatronic.Cnc.Core.Leveling;
 /// <summary>
 /// Aplica el mapa de alturas a un trabajo en curso (docs/wegstr-analisis.md §4.3): en
 /// movimientos XY (G00 y G01 por igual, confirmado en hardware el 2026-10-21) el ajuste de Z
-/// converge al desnivel de la celda actual a razón de ±1 paso por comando (sin interpolación
-/// bilineal, igual que Wegstr); en movimientos puros de Z (plunge) el desnivel se aplica
+/// converge al desnivel interpolado en la posición actual (<see cref="LevelingMap.TryInterpolate"/>;
+/// Wegstr usa un valor fijo por celda) a razón de ±1 paso por comando; en movimientos puros de
+/// Z (plunge) el desnivel se aplica
 /// completo. Cada vez que el sentido del ajuste se invierte se emiten pasos extra de holgura
 /// (backlash) que el juego mecánico del husillo de Z absorbe sin movimiento real.
 /// El estado vive durante todo el trabajo (una instancia por trabajo).
@@ -37,7 +38,8 @@ public sealed class LevelingCompensator
     /// </summary>
     public int Extra(long xSteps, long ySteps, int nominalDz, bool rampStep)
     {
-        if (_map.TryGetOffset(_map.CellOf(xSteps, ySteps), out int target) && target != _applied)
+        if (_map.TryInterpolate(xSteps, ySteps, out int target) && target != _applied
+            && !IsRipple(target))
         {
             int dir = Math.Sign(target - _applied);
             if (_lastDir != 0 && dir != _lastDir && _backlash > 0)
@@ -54,6 +56,13 @@ public sealed class LevelingCompensator
         _pending -= give;
         return give;
     }
+
+    /// <summary>
+    /// Con el mapa interpolado el objetivo cambia de a 1 paso; invertir el sentido por un
+    /// solo paso (0.004 mm) costaría toda la holgura cada vez, así que esa ondulación se ignora.
+    /// </summary>
+    private bool IsRipple(int target) =>
+        _lastDir != 0 && Math.Abs(target - _applied) == 1 && Math.Sign(target - _applied) != _lastDir;
 
     /// <summary>Regresa a pendientes los extras de comandos que nunca llegaron a la máquina.</summary>
     public void ReturnUnsent(long extraSteps) => _pending += extraSteps;

@@ -1,8 +1,9 @@
 <Window x:Class="Tostatronic.Cnc.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Tostatronic PCB CNC"
-        Width="1100" Height="840" MinWidth="980" MinHeight="720"
+        xmlns:local="clr-namespace:Tostatronic.Cnc.App"
+        Title="Tostatronic PCB CNC" Icon="/Tostatronic.ico"
+        Width="1100" Height="980" MinWidth="980" MinHeight="720"
         Background="{StaticResource BgBrush}"
         PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp"
         Closing="Window_Closing">
@@ -23,7 +24,11 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="Puerto:" VerticalAlignment="Center" Margin="0,0,6,0"/>
                 <ComboBox Width="110" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
-                          DropDownOpened="Ports_DropDownOpened" IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"/>
+                          DropDownOpened="Ports_DropDownOpened" IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
                 <Button Content="Buscar" Margin="8,0,0,0" Command="{Binding SearchCommand}"
                         IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"/>
                 <Button Content="{Binding ConnectText}" Margin="8,0,0,0" Style="{StaticResource AccentButton}"
@@ -245,14 +250,22 @@
                             <TextBlock Text="CALIBRACIÓN DE ALTURA" Style="{StaticResource PanelTitle}"/>
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="{Binding AutoLevelText}" Height="36" Command="{Binding AutoLevelCommand}"
-                                        IsEnabled="{Binding IsCalibrating, Converter={StaticResource Inverse}}"/>
+                                        IsEnabled="{Binding IsCalibrating, Converter={StaticResource Inverse}}"
+                                        ToolTip="Sondea la placa sobre las trayectorias de corte del G-code cargado (pinza de la sonda al cobre). Deja Z a pocos mm de la superficie: la sonda baja máximo 10 mm por punto. El contacto en X0 Y0 redefine Z0."/>
+                                <TextBlock Text="Puntos cada" VerticalAlignment="Center" Margin="14,0,6,0" Foreground="{StaticResource MutedBrush}"/>
+                                <ComboBox Width="58" ItemsSource="{Binding RasterOptions}" SelectedItem="{Binding AutoLevelRasterMm}"
+                                          IsEnabled="{Binding CanChangeRaster}" VerticalAlignment="Center"
+                                          ToolTip="Separación entre puntos de sondeo. Más separación = calibración más rápida; la altura entre puntos se interpola. Para una placa razonablemente plana, 3–4 mm."/>
+                                <TextBlock Text="mm" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{StaticResource MutedBrush}"/>
                                 <CheckBox Content="Aplicar al trabajo" Margin="14,0,0,0"
                                           IsChecked="{Binding ApplyLeveling}"/>
-                                <TextBlock Text="{Binding LevelingText}" Margin="14,0,0,0" VerticalAlignment="Center"
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding ProbeEstimateText}" Foreground="{StaticResource MutedBrush}" FontSize="12"
+                                           VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <TextBlock Text="{Binding LevelingText}" VerticalAlignment="Center"
                                            Foreground="{StaticResource AccentBrush}" FontFamily="Consolas"/>
                             </StackPanel>
-                            <TextBlock Margin="0,6,0,0" FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
-                                       Text="Sondea la placa sobre las trayectorias de corte del G-code cargado (pinza de la sonda al cobre). Deja Z a pocos mm de la superficie: la sonda baja máximo 10 mm por punto. El contacto en X0 Y0 redefine Z0."/>
                         </StackPanel>
                     </Border>
 
@@ -277,7 +290,12 @@
                         </DockPanel>
                     </Border>
 
-                    <Border/>
+                    <!-- vista en vivo de la trayectoria -->
+                    <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="4"
+                            Margin="0,12,0,0" MinHeight="150"
+                            ToolTip="Arrastrar mueve · rueda hace zoom · doble clic ajusta">
+                        <local:JobCanvas x:Name="JobView"/>
+                    </Border>
                 </DockPanel>
             </Border>
         </Grid>

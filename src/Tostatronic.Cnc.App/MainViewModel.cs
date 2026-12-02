@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Tostatronic.Cnc.Core.Leveling;
 using Tostatronic.Cnc.Core.Machine;
 using Tostatronic.Cnc.Core.Motion;
 using Tostatronic.Cnc.Core.Protocol;
@@ -46,11 +47,30 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool isCalibrating;
     [ObservableProperty] private string autoLevelText = "📐 CALIBRAR ALTURA";
 
+    [ObservableProperty] private double autoLevelRasterMm;
+    [ObservableProperty] private bool canChangeRaster = true;
+    [ObservableProperty] private string probeEstimateText = "";
+
+    /// <summary>Separaciones entre puntos de sondeo que ofrece la ventana (mm).</summary>
+    public ObservableCollection<double> RasterOptions { get; } = new() { 1, 2, 3, 4, 5 };
+
+    /// <summary>Se cargó (o cambió) el programa: la vista en vivo debe reconstruir la trayectoria.</summary>
+    public event Action? ProgramChanged;
+
     /// <summary>Paso del jog en mm; null = jog continuo.</summary>
     public double? JogStepMm { get; set; }
 
     public MainViewModel()
     {
+        // sin pasar por el setter: no hay que volver a guardar el ajuste que se acaba de leer
+        autoLevelRasterMm = Machine.Settings.AutoLevelRasterMm;
+        if (!RasterOptions.Contains(autoLevelRasterMm))
+        {
+            int at = 0;
+            while (at < RasterOptions.Count && RasterOptions[at] < autoLevelRasterMm) at++;
+            RasterOptions.Insert(at, autoLevelRasterMm);
+        }
+
         Machine.Changed += () => _dispatcher.BeginInvoke(RefreshFromMachine);
         Machine.Log += msg => AddConsole(msg);
         Machine.Warning += msg =>
@@ -85,6 +105,35 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnApplyLevelingChanged(bool value) => Machine.ApplyLeveling = value;
 
+    partial void OnAutoLevelRasterMmChanged(double value)
+    {
+        if (value <= 0) return;
+        Machine.Settings.AutoLevelRasterMm = value;
+        try { Machine.Settings.Save(); }
+        catch (Exception ex) { AddConsole("⚠ No se pudo guardar el ajuste: " + ex.Message); }
+        UpdateProbeEstimate();
+    }
+
+    /// <summary>Cuántos puntos sondeará la calibración con la separación elegida y cuánto tardará.</summary>
+    private void UpdateProbeEstimate()
+    {
+        var program = Machine.Program;
+        if (program == null) { ProbeEstimateText = ""; return; }
+        try
+        {
+            int n = ProbePointPlanner.Build(program, Machine.Settings).ProbePoints.Count;
+            if (n == 0) { ProbeEstimateText = "sin cortes que sondear"; return; }
+            // 1.15–1.55 s por punto, medido con el software de Wegstr (2026-10-21)
+            int lo = Math.Max(1, (int)Math.Round(n * 1.15 / 60));
+            int hi = Math.Max(lo, (int)Math.Ceiling(n * 1.55 / 60));
+            ProbeEstimateText = lo == hi ? $"{n} puntos · ≈ {lo} min" : $"{n} puntos · ≈ {lo}–{hi} min";
+        }
+        catch (Exception)
+        {
+            ProbeEstimateText = "";
+        }
+    }
+
     private void AddConsole(string msg)
     {
         _dispatcher.BeginInvoke(() =>
@@ -109,6 +158,8 @@ public partial class MainViewModel : ObservableObject
         SpindleOn = Machine.SpindleOn;
         ProbeLatch = Machine.ProbeLatch;
         IsCalibrating = Machine.Status == MachineStatus.Calibrando;
+        // la calibración en curso o pausada ya tiene su rejilla: no se cambia a medias
+        CanChangeRaster = !IsCalibrating && !Machine.HasPausedCalibration;
         AutoLevelText = Machine.HasPausedCalibration ? "📐 CONTINUAR CALIBRACIÓN" : "📐 CALIBRAR ALTURA";
         ApplyLeveling = Machine.ApplyLeveling;
         if (!IsCalibrating)
@@ -196,6 +247,8 @@ public partial class MainViewModel : ObservableObject
             FileName = Path.GetFileName(path);
             var p = Machine.Program!;
             FileInfo = $"{p.RawLines.Count} líneas · X {p.MinX:F1}…{p.MaxX:F1} · Y {p.MinY:F1}…{p.MaxY:F1} · Z mín {p.MinZ:F2} mm";
+            UpdateProbeEstimate();
+            ProgramChanged?.Invoke();
         }
         catch (Exception ex)
         {

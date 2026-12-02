@@ -92,6 +92,12 @@
         <Style TargetType="ComboBox">
             <Setter Property="Foreground" Value="Black"/>
             <Setter Property="Padding" Value="6,4"/>
+            <Style.Resources>
+                <!-- el estilo general de TextBlock (texto claro) dejaba invisible lo elegido sobre el fondo blanco -->
+                <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="Black"/>
+                </Style>
+            </Style.Resources>
         </Style>
 
         <Style TargetType="CheckBox">

@@ -1,7 +1,7 @@
 <Window x:Class="Tostatronic.Cnc.App.CamWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PCB desde Gerber — Tostatronic CNC"
+        Title="PCB desde Gerber — Tostatronic CNC" Icon="/Tostatronic.ico"
         Width="1200" Height="800" MinWidth="1000" MinHeight="640"
         Background="{StaticResource BgBrush}">
     <Window.Resources>

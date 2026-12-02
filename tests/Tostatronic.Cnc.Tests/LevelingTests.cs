@@ -43,8 +43,107 @@ public class LevelingMapTests
     }
 }
 
+public class LevelingInterpolationTests
+{
+    // raster de 4 mm (1000 pasos por celda), origen en la esquina superior izquierda
+    private static LevelingMap Map4() => new(4.0, 1000, 1000, 0, 10_000, 0.004);
+
+    private static void Sample(LevelingMap map, long x, long y, int z) => map.SetOffset(map.CellOf(x, y), z, x, y);
+
+    [Fact]
+    public void PasaExactamentePorLosPuntosMedidos()
+    {
+        var map = Map4();
+        Sample(map, 300, 9700, 7);
+        Sample(map, 1400, 9200, -12);
+        Assert.True(map.TryInterpolate(300, 9700, out int a) && a == 7);
+        Assert.True(map.TryInterpolate(1400, 9200, out int b) && b == -12);
+    }
+
+    [Fact]
+    public void ReproduceUnaPlacaInclinadaSinEscalones()
+    {
+        // superficie z = x/20 + y/50 (pasos); puntos medidos en posiciones irregulares, uno por celda
+        static double Plane(long x, long y) => x / 20.0 + y / 50.0;
+        var map = Map4();
+        var rnd = new Random(7);
+        for (int col = 0; col < 8; col++)
+            for (int row = 0; row < 8; row++)
+            {
+                long x = col * 1000 + rnd.Next(50, 950);
+                long y = 10_000 - row * 1000 - rnd.Next(50, 950);
+                Sample(map, x, y, (int)Math.Round(Plane(x, y)));
+            }
+        // en el interior el error queda en ±2 pasos (0.008 mm); con un valor fijo por celda
+        // sería de hasta 50 pasos (0.2 mm) de un lado a otro de la celda
+        for (long x = 2000; x <= 6000; x += 137)
+            for (long y = 4000; y <= 8000; y += 151)
+            {
+                Assert.True(map.TryInterpolate(x, y, out int z));
+                Assert.InRange(z - Plane(x, y), -2.0, 2.0);
+            }
+    }
+
+    [Fact]
+    public void ConPuntosAlineadosInterpolaALoLargoDeLaPista()
+    {
+        // una pista recta: solo hay puntos sobre y = 9500, cada 4 mm, con 40 pasos de diferencia
+        var map = Map4();
+        for (int i = 0; i < 6; i++)
+            Sample(map, i * 1000 + 500, 9500, i * 40);
+        for (long x = 1500; x <= 3500; x += 100)
+        {
+            Assert.True(map.TryInterpolate(x, 9500, out int z));
+            Assert.InRange(z - (x - 500) * 0.04, -2.0, 2.0);
+        }
+    }
+
+    [Fact]
+    public void ElResultadoNoSaleDelRangoDeLosVecinos()
+    {
+        var map = Map4();
+        Sample(map, 500, 9500, 0);
+        Sample(map, 1500, 9500, 40);
+        // más allá del último punto no se extrapola la pendiente
+        Assert.True(map.TryInterpolate(2600, 9500, out int z));
+        Assert.InRange(z, 0, 40);
+    }
+
+    [Fact]
+    public void LejosDeTodoPuntoMedidoNoHayDato()
+    {
+        var map = Map4();
+        Sample(map, 500, 9500, 10);
+        Assert.False(map.TryInterpolate(6000, 3000, out _));
+    }
+
+    [Fact]
+    public void UnMapaViejoSinPosicionesUsaElCentroDeLaCelda()
+    {
+        var map = Map4();
+        map.SetOffset(new GridCell(2, 3), 15);
+        Assert.True(map.TryGetSamplePosition(new GridCell(2, 3), out long x, out long y));
+        Assert.Equal(2500, x);
+        Assert.Equal(6500, y);
+        Assert.True(map.TryInterpolate(2500, 6500, out int z) && z == 15);
+    }
+}
+
 public class LevelingMapFileTests
 {
+    [Fact]
+    public void GuardaLaPosicionDeCadaPuntoMedido()
+    {
+        var map = new LevelingMap(4.0, 1000, 1000, 0, 10_000, 0.004);
+        map.SetOffset(map.CellOf(1234, 8765), 9, 1234, 8765);
+        string path = Path.Combine(Path.GetTempPath(), "mapa_posiciones.nivel.json");
+        LevelingMapFile.Save(map, path);
+        var loaded = LevelingMapFile.Load(path)!;
+        Assert.True(loaded.TryGetSamplePosition(map.CellOf(1234, 8765), out long x, out long y));
+        Assert.Equal(1234, x);
+        Assert.Equal(8765, y);
+    }
+
     [Fact]
     public void GuardaYCargaElMapaCompleto()
     {
@@ -95,6 +194,17 @@ public class ProbePointPlannerTests
         Assert.Equal(1250, map.ProbePoints[^1].XSteps);
         for (int i = 1; i < map.ProbePoints.Count; i++)
             Assert.True(map.ProbePoints[i].XSteps > map.ProbePoints[i - 1].XSteps);
+    }
+
+    [Fact]
+    public void UnaSeparacionMayorDaMenosPuntos()
+    {
+        var program = GCodeProgram.Load(Fixtures.Example("Bascula_1_bottom_aislamiento.nc"));
+        int At(double raster) =>
+            ProbePointPlanner.Build(program, new MachineSettings { AutoLevelRasterMm = raster }).ProbePoints.Count;
+        int p1 = At(1), p2 = At(2), p4 = At(4);
+        Assert.True(p2 < p1 && p4 < p2, $"1 mm = {p1}, 2 mm = {p2}, 4 mm = {p4}");
+        Assert.True(p4 * 4 < p1, $"A 4 mm deberían ser muchos menos puntos: {p4} contra {p1}.");
     }
 
     [Fact]
@@ -176,8 +286,8 @@ public class LevelingCompensatorTests
     public void AlInvertirElAjusteEmiteLaHolgura()
     {
         var map = Map();
-        map.SetOffset(map.CellOf(0, 2500), 3);   // celda A: subir 3
-        map.SetOffset(map.CellOf(260, 2500), 1); // celda B: bajar 2
+        map.SetOffset(map.CellOf(0, 2500), 3, 0, 2500);     // punto A: subir 3
+        map.SetOffset(map.CellOf(260, 2500), 1, 260, 2500); // punto B: bajar 2
         var comp = new LevelingCompensator(map, backlashSteps: 4);
         Assert.Equal(1, comp.Extra(0, 2500, 0, true));
         Assert.Equal(1, comp.Extra(0, 2500, 0, true));
@@ -300,6 +410,44 @@ public class AutoLevelSimulationTests
         Assert.InRange(depth, -33, -17); // −25 pasos (0.1 mm) ± rezago de la rampa
         // el contador y la física siguen sincronizados (el cero quedó 2 mm bajo el arranque)
         Assert.Equal(c.Simulator.ZSteps, c.ZSteps - 500);
+    }
+
+    [Fact]
+    public async Task ConPuntosCada4mmElTrabajoSigueLaPendiente()
+    {
+        // 2 % de pendiente y puntos cada 4 mm: con un valor fijo por celda la profundidad
+        // oscilaría 0.08 mm (20 pasos); interpolando se mantiene cerca de los 0.1 mm pedidos
+        var c = new MachineController(new MachineSettings { AutoLevelRasterMm = 4.0 }) { SimulationMode = true };
+        Assert.True(await c.ConnectAsync());
+        c.Simulator!.CommandPeriodMs = 0;
+        c.Simulator.SurfaceZMm = (x, _) => -2.0 + 0.02 * x;
+        c.LoadProgram(WriteProgram("nivel_4mm.nc", """
+            G0 X0 Y0
+            G1 Z-0.1 F100
+            G1 X20 F150
+            M2
+            """));
+        await c.AutoLevelAsync();
+        Assert.NotNull(c.Leveling);
+        Assert.Equal(6, c.Leveling!.OffsetCount); // celdas 0..5 en vez de 21 puntos a 1 mm
+
+        var depths = new List<long>();
+        c.Changed += () =>
+        {
+            if (c.Status != MachineStatus.Ejecutando || c.XSteps < 500) return;
+            long surf = (long)Math.Round((-2.0 + 0.02 * c.Xmm) / 0.004);
+            lock (depths) depths.Add(c.Simulator.ZSteps - surf);
+        };
+        c.StartOrResumeJob();
+        await WaitForAsync(() => c.Status == MachineStatus.Terminado);
+
+        Assert.Equal(5000, c.XSteps);
+        lock (depths)
+        {
+            Assert.NotEmpty(depths);
+            Assert.All(depths, d => Assert.InRange(d, -33, -17)); // 0.1 mm ± 0.03 mm en todo el corte
+        }
+        c.Dispose();
     }
 
     [Fact]
