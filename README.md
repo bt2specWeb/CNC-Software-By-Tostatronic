@@ -115,7 +115,17 @@ La máquina **no habla GRBL**: usa un protocolo binario propio a 9600 baudios do
 - **CNC genéricas con GRBL 1.1**: conexión con detección del firmware, jog continuo y por pasos (`$J=`), ceros (`G10 L20`), husillo, trabajos con *feed hold*, cambio de herramienta, calibración de altura con `G38.3`, botón **Desbloquear** (`$X`) y línea de comandos para `$$`, `$H` o cualquier G-code. Ver [`docs/grbl.md`](docs/grbl.md).
 - **Modo simulación**: un firmware falso ejecuta los paquetes a la cadencia real, con placa simulada (ligeramente inclinada, para que la calibración tenga algo que medir) y sonda funcional, para probar todo sin hardware.
 
+## Instalar
+
+1. Entra a [**Releases**](https://github.com/jorgeAlvaradoBeep/CNC-Software-By-Tostatronic/releases/latest) y descarga **`TostatronicCNC-Setup.exe`**.
+2. Ábrelo y sigue el asistente. No pide permisos de administrador ni tener .NET instalado. Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (el instalador no lleva firma digital de pago).
+3. Listo: el programa queda en el menú Inicio, con una carpeta **Ejemplos** (G-code y Gerber) para probar en modo simulación.
+
+**Se actualiza solo.** Cada vez que abres el programa revisa si hay una versión nueva y te ofrece instalarla; tu configuración se conserva. Detalles y cómo se publica una versión en [`docs/instalador.md`](docs/instalador.md).
+
 ## Compilar y correr
+
+Solo si quieres modificar el código; para usarlo basta el instalador de arriba.
 
 Requisitos: Windows, [.NET SDK 8](https://dotnet.microsoft.com/download) o superior. Para la máquina real, el driver CH340 (viene con el software original de Wegstr).
 

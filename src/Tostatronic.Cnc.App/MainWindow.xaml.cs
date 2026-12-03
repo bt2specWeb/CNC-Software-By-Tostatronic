@@ -28,7 +28,11 @@ public partial class MainWindow : Window
         _viewTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(120) };
         _viewTimer.Tick += (_, _) => RefreshJobView();
         _viewTimer.Start();
-        Loaded += (_, _) => HandleStartupArgs(App.StartupArgs);
+        Loaded += (_, _) =>
+        {
+            HandleStartupArgs(App.StartupArgs);
+            Updater.Check();
+        };
     }
 
     // ---- vista en vivo de la trayectoria ----
