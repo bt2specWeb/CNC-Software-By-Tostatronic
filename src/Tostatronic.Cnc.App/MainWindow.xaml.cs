@@ -99,6 +99,13 @@ public partial class MainWindow : Window
             if (args.Length > 1 && File.Exists(args[1]))
                 w.LoadFromText(File.ReadAllText(args[1]), Path.GetFileName(args[1]), Path.GetFullPath(args[1]));
         }
+        else if (args[0].Equals("--gerber", StringComparison.OrdinalIgnoreCase))
+        {
+            var w = new CamWindow(_vm) { Owner = this };
+            w.Show();
+            if (args.Length > 1 && (File.Exists(args[1]) || Directory.Exists(args[1])))
+                w.OpenPath(Path.GetFullPath(args[1]));
+        }
         else if (File.Exists(args[0]))
         {
             _vm.LoadProgramFromPath(Path.GetFullPath(args[0]));

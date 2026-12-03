@@ -63,6 +63,13 @@ public partial class CamViewModel : ObservableObject
         LoadBoard(Path.GetDirectoryName(dlg.FileName)!);
     }
 
+    /// <summary>Abre un ZIP de fabricación o una carpeta sin pasar por el diálogo (argumento --gerber).</summary>
+    public void OpenPath(string path)
+    {
+        _sourcePath = path;
+        LoadBoard(Directory.Exists(path) ? path : Path.GetDirectoryName(path));
+    }
+
     [RelayCommand]
     private void OpenFolder()
     {

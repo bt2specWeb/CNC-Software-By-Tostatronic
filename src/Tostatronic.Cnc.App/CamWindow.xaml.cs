@@ -10,6 +10,9 @@ public partial class CamWindow : Window
     private readonly CamViewModel _vm;
     private readonly MainViewModel _main;
 
+    /// <summary>Carga un ZIP de fabricación o una carpeta de Gerber en la ventana.</summary>
+    public void OpenPath(string path) => _vm.OpenPath(path);
+
     public CamWindow(MainViewModel main)
     {
         InitializeComponent();

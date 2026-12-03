@@ -2,9 +2,67 @@
 
 **Software libre de escritorio (Windows) para fresar circuitos impresos (PCB) con la CNC [Wegstr](https://www.wegstr.com) —sin su software original— o con cualquier CNC genérica con firmware [GRBL 1.1](https://github.com/grbl/grbl) (3018 y similares).**
 
+![Ventana principal fresando una PCB en modo simulación](docs/img/ventana-principal.png)
+
 Hecho en C# (.NET 8 + WPF), con interfaz en español. Nace de la necesidad de un flujo completo en un solo programa: controlar la máquina, mandar G-code con calibración de altura estilo Wegstr y, en fases siguientes, generar las trayectorias directamente desde los Gerber/Excellon de EasyEDA — incluyendo placas de dos caras con pines de calibración.
 
 > ⚠️ **Proyecto en desarrollo activo.** Hoy están completas las **Fases A, B, C y E** (control de máquina, envío de G-code, calibración de altura, generación de trayectorias desde Gerber con validaciones y repaso de pistas, con modo simulación); C se validó con exportaciones reales de EasyEDA Std y de Altium Designer, y B se contrastó con una captura del tráfico real del software original fresando una placa (ver [`docs/wegstr-analisis.md` §10](docs/wegstr-analisis.md)); B y C aún están pendientes de probarse con nuestra app en la máquina. Ver el [plan por fases](docs/plan.md).
+
+## Guía visual
+
+Todas las capturas son de la aplicación real corriendo en **modo simulación** (sin máquina conectada), así que puedes reproducirlas tal cual en tu PC.
+
+### 1. La ventana principal
+
+La imagen de arriba muestra un trabajo en curso. Los números marcan cada zona:
+
+| # | Zona | Para qué sirve |
+|---|---|---|
+| 1 | **Máquina y puerto** | Elige *Wegstr* o *GRBL 1.1 (genérica)* y el puerto COM. *Buscar* encuentra la máquina sola. |
+| 2 | **Conectar / Simulación** | Conecta con la máquina. Con *Simulación* marcada no hace falta tener una. |
+| 3 | **Posición de trabajo** | Coordenadas X Y Z en mm. Los botones `0` fijan el cero de cada eje; *Cero X Y Z* los tres; *IR A CERO* regresa al origen. |
+| 4 | **Ir a posición** | Escribe una coordenada (o una distancia, con *Relativo*) y la máquina va sola. |
+| 5 | **Control manual** | Jog con los botones o el teclado (flechas y Re Pág / Av Pág), continuo o por pasos de 0.01 a 10 mm, velocidad y husillo. |
+| 6 | **Archivo** | *Cargar G-code*, generar las trayectorias desde los Gerber o abrir el repaso de pistas. |
+| 7 | **Trabajo** | INICIO, PAUSA, PARADA y Reiniciar, con el avance, la línea actual y el tiempo. |
+| 8 | **Calibración de altura** | Sondea la placa y corrige la Z durante el corte. *Puntos cada* define la separación entre sondeos. |
+| 9 | **Vista en vivo** | La trayectoria del G-code: en verde lo ya cortado, en azul lo que falta, la cruz naranja es la herramienta y los puntos son los sondeos. |
+| 10 | **Consola** | Lo que va pasando y los avisos. Con GRBL incluye una línea para mandar comandos. |
+| 11 | **Paro de emergencia** | Detiene todo y apaga el husillo. |
+
+### 2. Calibración de altura
+
+Con el G-code cargado, la pinza de la sonda en el cobre y Z a pocos mm de la placa, pulsa **CALIBRAR ALTURA**. La máquina toca la placa **sobre las pistas que va a cortar** (los puntos de la vista) y mide el desnivel de cada uno; al terminar queda marcado *Aplicar al trabajo*.
+
+![Calibración de altura sondeando sobre las trayectorias de corte](docs/img/calibracion-altura.png)
+
+### 3. PCB desde Gerber
+
+Convierte el ZIP de fabricación de EasyEDA, Altium o KiCad en los `.nc` de aislamiento, barrenos y contorno.
+
+![Ventana PCB desde Gerber con la vista previa de la placa](docs/img/pcb-desde-gerber.png)
+
+| # | Paso |
+|---|---|
+| 1 | **Abrir ZIP** (o una carpeta con los archivos sueltos). |
+| 2 | Revisa la **cara** a fresar, la **orientación** y el **recorrido** de tu CNC (100 × 140 en la Wegstr; p. ej. 300 × 180 en una 3018). |
+| 3 | Elige el **preset de maquinado** o ajusta ancho de la herramienta, profundidad, pasadas y avances. |
+| 4 | **GENERAR** vuelve a calcular las trayectorias. |
+| 5 | Elige la carpeta de salida, **guarda** los `.nc` con su reporte y **carga** el que vayas a fresar en la máquina. |
+| 6 | **Vista previa** como se ve sobre la CNC: cobre en naranja, pasadas de aislamiento en azul, contorno en rojo; una × roja marca dónde dos redes quedarían unidas. |
+| 7 | **Reporte**: qué archivos se usaron, si la placa es de una o dos capas, si se giró, y el resumen de anillos, barrenos y contorno. |
+
+### 4. Repaso de pistas
+
+Si alguna pista no quedó bien, carga el `.nc` de aislamiento, haz clic en las trayectorias que quieres repetir (o encierra una zona con Shift + arrastrar) y exporta solo eso, con el mismo origen.
+
+![Ventana de repaso de pistas con las trayectorias numeradas](docs/img/repaso-pistas.png)
+
+### 5. Con una CNC genérica (GRBL 1.1)
+
+La misma ventana con **Máquina → GRBL 1.1 (genérica)**: aparecen el botón **Desbloquear** y la línea **GRBL »** para mandar comandos (`$$`, `$H`, `$X` o G-code). Guía completa en [`docs/grbl.md`](docs/grbl.md).
+
+![La aplicación controlando una CNC con GRBL 1.1 en simulación](docs/img/grbl.png)
 
 ## ¿Por qué?
 
@@ -81,7 +139,7 @@ Convertir sin abrir la app (deja los `.nc` y `<placa>_reporte.txt` junto al ZIP,
 dotnet run --project src/Tostatronic.Cnc.Cli -- gerber "C:\ruta\PCB_MiPlaca.zip" --salida "C:\ruta\gcode"
 ```
 
-La app también acepta argumentos: `Tostatronic.Cnc.App.exe archivo.nc` lo carga en la máquina y `--repaso archivo.nc` abre el repaso de pistas con ese archivo.
+La app también acepta argumentos: `Tostatronic.Cnc.App.exe archivo.nc` lo carga en la máquina, `--repaso archivo.nc` abre el repaso de pistas con ese archivo y `--gerber placa.zip` abre *PCB desde Gerber* con ese ZIP (o carpeta).
 
 ## Estructura
 
