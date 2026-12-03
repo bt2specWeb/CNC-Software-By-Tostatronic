@@ -18,7 +18,7 @@ internal sealed class JobInterruptedException : Exception
 /// husillo M3/M5 y reporta progreso. Un timeout o una interrupción de la máquina dejan el
 /// trabajo en pausa/detenido pero reanudable.
 /// </summary>
-public sealed class JobRunner
+public sealed class JobRunner : IJobInfo
 {
     private readonly MachineController _m;
     private readonly GCodeProgram _program;

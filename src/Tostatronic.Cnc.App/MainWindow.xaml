@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Tostatronic.Cnc.App"
         Title="Tostatronic PCB CNC" Icon="/Tostatronic.ico"
-        Width="1100" Height="980" MinWidth="980" MinHeight="720"
+        Width="1180" Height="980" MinWidth="1100" MinHeight="720"
         Background="{StaticResource BgBrush}"
         PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp"
         Closing="Window_Closing">
@@ -11,7 +11,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="170"/>
+            <RowDefinition Height="190"/>
         </Grid.RowDefinitions>
 
         <!-- barra superior: conexión + estado + paro -->
@@ -22,8 +22,16 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Puerto:" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <ComboBox Width="110" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
+                <TextBlock Text="Máquina:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox Width="146" ItemsSource="{Binding MachineKinds}" SelectedIndex="{Binding MachineKindIndex}"
+                          IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"
+                          ToolTip="Wegstr, o cualquier CNC con firmware GRBL 1.1 (3018 y similares). Se cambia con la máquina desconectada.">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <TextBlock Text="Puerto:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                <ComboBox Width="92" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
                           DropDownOpened="Ports_DropDownOpened" IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate>
@@ -33,9 +41,10 @@
                         IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"/>
                 <Button Content="{Binding ConnectText}" Margin="8,0,0,0" Style="{StaticResource AccentButton}"
                         Command="{Binding ConnectCommand}"/>
-                <CheckBox Content="Simulación (sin máquina)" Margin="14,0,0,0"
+                <CheckBox Content="Simulación" Margin="12,0,0,0" ToolTip="Probar la aplicación sin máquina conectada"
                           IsChecked="{Binding SimulationMode}"
                           IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"/>
+
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Ellipse Width="10" Height="10" Margin="0,0,8,0">
@@ -50,7 +59,7 @@
                         </Style>
                     </Ellipse.Style>
                 </Ellipse>
-                <TextBlock Text="{Binding StatusText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding StatusText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
             <Button Grid.Column="2" Content="⬛ PARO DE EMERGENCIA" Style="{StaticResource EStopButton}"
                     Padding="18,10" Command="{Binding EStopCommand}"/>
@@ -90,6 +99,9 @@
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                             <Button Content="Cero X Y Z" Command="{Binding ZeroAllCommand}"/>
                             <Button Content="IR A CERO" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding GoZeroCommand}"/>
+                            <Button Content="🔓 Desbloquear" Margin="8,0,0,0" Command="{Binding UnlockCommand}"
+                                    Visibility="{Binding IsGrbl, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Quita el bloqueo de alarma de GRBL ($X). Si la máquina chocó o se reinició en movimiento, vuelve a fijar los ceros."/>
                             <TextBlock Text="⚠ sonda en contacto: sube Z+" Foreground="{StaticResource WarnBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0"
                                        Visibility="{Binding ProbeLatch, Converter={StaticResource BoolToVis}}"/>
@@ -307,6 +319,17 @@
                     <TextBlock Text="CONSOLA" Style="{StaticResource PanelTitle}" Margin="0"/>
                     <CheckBox Content="tráfico detallado (TX/RX)" HorizontalAlignment="Right"
                               IsChecked="{Binding DetailedLog}" FontSize="11"/>
+                </DockPanel>
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0"
+                           Visibility="{Binding IsGrbl, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="GRBL »" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
+                    <Button DockPanel.Dock="Right" Content="Enviar" Height="26" Padding="10,0" Margin="6,0,0,0"
+                            Command="{Binding SendConsoleCommand}"/>
+                    <TextBox Text="{Binding ConsoleCommand, UpdateSourceTrigger=PropertyChanged}" Height="26"
+                             VerticalContentAlignment="Center" FontFamily="Consolas"
+                             ToolTip="Comando para GRBL: $$ (ver ajustes), $H (homing), $X (desbloquear), $32=0, o cualquier línea de G-code. Enter lo envía.">
+                        <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding SendConsoleCommand}"/></TextBox.InputBindings>
+                    </TextBox>
                 </DockPanel>
                 <ListBox x:Name="ConsoleList" ItemsSource="{Binding ConsoleLines}"
                          Background="#141519" Foreground="#C9CAD3" BorderThickness="0"

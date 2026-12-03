@@ -5,6 +5,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
+using Tostatronic.Cnc.Core.Config;
 using Tostatronic.Cnc.Core.Leveling;
 using Tostatronic.Cnc.Core.Machine;
 using Tostatronic.Cnc.Core.Motion;
@@ -14,7 +15,15 @@ namespace Tostatronic.Cnc.App;
 
 public partial class MainViewModel : ObservableObject
 {
-    public MachineController Machine { get; } = new();
+    /// <summary>Controlador de la máquina seleccionada (Wegstr o GRBL); cambia con <see cref="MachineKindIndex"/>.</summary>
+    public IMachineController Machine { get; private set; }
+
+    /// <summary>Tipos de máquina del selector, en el orden de <see cref="MachineKind"/>.</summary>
+    public string[] MachineKinds { get; } = { "Wegstr", "GRBL 1.1 (genérica)" };
+    [ObservableProperty] private int machineKindIndex;
+    /// <summary>La máquina es un GRBL: se muestran el desbloqueo y la línea de comandos.</summary>
+    [ObservableProperty] private bool isGrbl;
+    [ObservableProperty] private string consoleCommand = "";
 
     private readonly Dispatcher _dispatcher = Application.Current.Dispatcher;
     private readonly DispatcherTimer _uiTimer;
@@ -62,6 +71,10 @@ public partial class MainViewModel : ObservableObject
 
     public MainViewModel()
     {
+        var settings = MachineSettings.Load();
+        Machine = MachineFactory.Create(settings);
+        machineKindIndex = (int)Machine.Kind;
+        isGrbl = Machine.Kind == MachineKind.Grbl;
         // sin pasar por el setter: no hay que volver a guardar el ajuste que se acaba de leer
         autoLevelRasterMm = Machine.Settings.AutoLevelRasterMm;
         if (!RasterOptions.Contains(autoLevelRasterMm))
@@ -71,20 +84,7 @@ public partial class MainViewModel : ObservableObject
             RasterOptions.Insert(at, autoLevelRasterMm);
         }
 
-        Machine.Changed += () => _dispatcher.BeginInvoke(RefreshFromMachine);
-        Machine.Log += msg => AddConsole(msg);
-        Machine.Warning += msg =>
-        {
-            AddConsole("⚠ " + msg);
-            _dispatcher.BeginInvoke(() => LastWarning = msg);
-        };
-        Machine.RawTraffic += (data, outgoing) =>
-        {
-            if (DetailedLog)
-                AddConsole((outgoing ? "TX " : "RX ") + BitConverter.ToString(data));
-        };
-        Machine.LevelingProgress += (done, total, mm) => _dispatcher.BeginInvoke(() =>
-            LevelingText = $"sondeo {done}/{total} · {mm:+0.000;-0.000} mm");
+        Attach(Machine);
 
         _uiTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
         _uiTimer.Tick += (_, _) => RefreshJobInfo();
@@ -92,6 +92,107 @@ public partial class MainViewModel : ObservableObject
 
         RefreshPorts();
         SimulationMode = Ports.Count == 0;
+    }
+
+    // ---- máquina seleccionada ----
+
+    private void OnMachineChanged() => _dispatcher.BeginInvoke(RefreshFromMachine);
+    private void OnMachineLog(string msg) => AddConsole(msg);
+    private void OnMachineWarning(string msg)
+    {
+        AddConsole("⚠ " + msg);
+        _dispatcher.BeginInvoke(() => LastWarning = msg);
+    }
+    private void OnMachineTraffic(byte[] data, bool outgoing)
+    {
+        if (!DetailedLog) return;
+        // Wegstr habla en binario; GRBL en texto
+        string text = Machine.Kind == MachineKind.Grbl
+            ? System.Text.Encoding.ASCII.GetString(data)
+            : BitConverter.ToString(data);
+        AddConsole((outgoing ? "TX " : "RX ") + text);
+    }
+    private void OnLevelingProgress(int done, int total, double mm) => _dispatcher.BeginInvoke(() =>
+        LevelingText = $"sondeo {done}/{total} · {mm:+0.000;-0.000} mm");
+
+    private void Attach(IMachineController m)
+    {
+        m.Changed += OnMachineChanged;
+        m.Log += OnMachineLog;
+        m.Warning += OnMachineWarning;
+        m.RawTraffic += OnMachineTraffic;
+        m.LevelingProgress += OnLevelingProgress;
+    }
+
+    private void Detach(IMachineController m)
+    {
+        m.Changed -= OnMachineChanged;
+        m.Log -= OnMachineLog;
+        m.Warning -= OnMachineWarning;
+        m.RawTraffic -= OnMachineTraffic;
+        m.LevelingProgress -= OnLevelingProgress;
+    }
+
+    /// <summary>Cambia de máquina (solo desconectado): conserva los ajustes y el G-code cargado.</summary>
+    partial void OnMachineKindIndexChanged(int value)
+    {
+        var kind = value == (int)MachineKind.Grbl ? MachineKind.Grbl : MachineKind.Wegstr;
+        if (kind == Machine.Kind) return;
+        if (Machine.IsConnected)
+        {
+            // no debería pasar (el selector se deshabilita conectado); se regresa al valor real
+            _dispatcher.BeginInvoke(() => MachineKindIndex = (int)Machine.Kind);
+            return;
+        }
+
+        var old = Machine;
+        var settings = old.Settings;
+        string? path = old.Program?.FilePath;
+        Detach(old);
+        old.Dispose();
+
+        settings.MachineKind = kind;
+        try { settings.Save(); }
+        catch (Exception ex) { AddConsole("⚠ No se pudo guardar el ajuste: " + ex.Message); }
+
+        Machine = MachineFactory.Create(settings);
+        Attach(Machine);
+        Machine.SimulationMode = SimulationMode;
+        Machine.SpeedPercent = (int)Math.Clamp(SpeedPercent, 10, 100);
+        IsGrbl = kind == MachineKind.Grbl;
+        OnPropertyChanged(nameof(Machine));
+        AddConsole(kind == MachineKind.Grbl
+            ? $"Máquina: CNC genérica con GRBL 1.1 ({settings.GrblBaudRate} baudios)."
+            : "Máquina: Wegstr.");
+
+        if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            LoadProgramFromPath(path);
+        else
+        {
+            FileName = "(sin archivo)";
+            FileInfo = "";
+            UpdateProbeEstimate();
+            ProgramChanged?.Invoke();
+        }
+        RefreshFromMachine();
+    }
+
+    [RelayCommand] private async Task UnlockAsync() => await Machine.UnlockAsync();
+
+    /// <summary>Manda a GRBL lo escrito en la línea de comandos de la consola ($$, $H, G-code…).</summary>
+    [RelayCommand]
+    private async Task SendConsoleAsync()
+    {
+        string cmd = ConsoleCommand.Trim();
+        if (cmd.Length == 0) return;
+        if (!Machine.IsConnected)
+        {
+            LastWarning = "Conecta la máquina antes de mandar comandos.";
+            return;
+        }
+        ConsoleCommand = "";
+        AddConsole("» " + cmd);
+        await Machine.SendConsoleCommandAsync(cmd);
     }
 
     partial void OnSpeedPercentChanged(double value)
@@ -123,9 +224,11 @@ public partial class MainViewModel : ObservableObject
         {
             int n = ProbePointPlanner.Build(program, Machine.Settings).ProbePoints.Count;
             if (n == 0) { ProbeEstimateText = "sin cortes que sondear"; return; }
-            // 1.15–1.55 s por punto, medido con el software de Wegstr (2026-10-21)
-            int lo = Math.Max(1, (int)Math.Round(n * 1.15 / 60));
-            int hi = Math.Max(lo, (int)Math.Ceiling(n * 1.55 / 60));
+            // Wegstr: 1.15–1.55 s por punto, medido con su software (2026-10-21).
+            // GRBL: depende del avance de sondeo; con 60 mm/min y 1 mm de subida, 2.5–4 s.
+            bool grbl = Machine.Kind == MachineKind.Grbl;
+            int lo = Math.Max(1, (int)Math.Round(n * (grbl ? 2.5 : 1.15) / 60));
+            int hi = Math.Max(lo, (int)Math.Ceiling(n * (grbl ? 4.0 : 1.55) / 60));
             ProbeEstimateText = lo == hi ? $"{n} puntos · ≈ {lo} min" : $"{n} puntos · ≈ {lo}–{hi} min";
         }
         catch (Exception)

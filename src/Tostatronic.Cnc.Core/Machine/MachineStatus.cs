@@ -13,6 +13,8 @@ public enum MachineStatus
     YendoACero,
     EsperandoHerramienta,
     Calibrando,
+    /// <summary>GRBL bloqueado por una alarma: hay que desbloquear ($X) o hacer homing.</summary>
+    Alarma,
 }
 
 public static class MachineStatusExtensions
@@ -30,6 +32,7 @@ public static class MachineStatusExtensions
         MachineStatus.YendoACero => "yendo al cero",
         MachineStatus.EsperandoHerramienta => "cambio de herramienta",
         MachineStatus.Calibrando => "calibrando altura",
+        MachineStatus.Alarma => "ALARMA · desbloquear",
         _ => s.ToString(),
     };
 }

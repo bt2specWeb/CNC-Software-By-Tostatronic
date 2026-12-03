@@ -3,15 +3,16 @@ using System.IO.Ports;
 namespace Tostatronic.Cnc.Core.Protocol;
 
 /// <summary>
-/// Puerto serial real de la Wegstr: 9600 baudios, 8N1, sin control de flujo, DTR/RTS activos.
+/// Puerto serial real: 8N1, sin control de flujo, DTR/RTS activos. 9600 baudios para la
+/// Wegstr; 115200 para GRBL (en un Arduino el DTR reinicia el firmware al abrir).
 /// </summary>
 public sealed class SerialPortLink : ISerialLink
 {
     private readonly SerialPort _port;
 
-    public SerialPortLink(string portName)
+    public SerialPortLink(string portName, int baudRate = 9600)
     {
-        _port = new SerialPort(portName, 9600, Parity.None, 8, StopBits.One)
+        _port = new SerialPort(portName, baudRate, Parity.None, 8, StopBits.One)
         {
             Handshake = Handshake.None,
             DtrEnable = true,

@@ -17,7 +17,7 @@ internal sealed class ProbeAbortException : Exception
 /// jog continuo y por pasos, ceros de trabajo, husillo, GO ZERO, trabajos de G-code,
 /// keep-alive y paro de emergencia.
 /// </summary>
-public sealed class MachineController : IDisposable
+public sealed class MachineController : IMachineController
 {
     private WegstrLink? _link;
     private ISerialLink? _serial;
@@ -53,6 +53,12 @@ public sealed class MachineController : IDisposable
     }
 
     // ---- estado observable ----
+
+    public MachineKind Kind => MachineKind.Wegstr;
+    IJobInfo? IMachineController.Job => Job;
+    public bool SupportsConsoleCommands => false;
+    public Task UnlockAsync() => Task.CompletedTask;
+    public Task SendConsoleCommandAsync(string command) => Task.CompletedTask;
 
     public long XSteps { get; private set; }
     public long YSteps { get; private set; }

@@ -4,12 +4,50 @@ using Tostatronic.Cnc.Core.Motion;
 
 namespace Tostatronic.Cnc.Core.Config;
 
+/// <summary>Tipo de máquina (protocolo) con el que habla la aplicación.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter))]
+public enum MachineKind
+{
+    /// <summary>Wegstr: la PC genera los pasos y los manda en paquetes binarios (9600 baudios).</summary>
+    Wegstr,
+    /// <summary>CNC genérica con firmware GRBL 1.1 (3018 y similares): se le manda G-code (115200 baudios).</summary>
+    Grbl,
+}
+
 /// <summary>
 /// Ajustes de máquina equivalentes a los de Wegstr (ver docs/wegstr-analisis.md §6),
 /// persistidos como JSON editable.
 /// </summary>
 public sealed class MachineSettings
 {
+    /// <summary>Máquina seleccionada en la ventana principal.</summary>
+    public MachineKind MachineKind { get; set; } = MachineKind.Wegstr;
+
+    // ---- solo GRBL ----
+
+    /// <summary>Baudios del puerto serial de GRBL (115200 en GRBL 1.1; 9600 en placas muy viejas).</summary>
+    public int GrblBaudRate { get; set; } = 115200;
+
+    /// <summary>Avance del jog y de IR A POSICIÓN / IR A CERO en X e Y (mm/min, al 100 % de velocidad). GRBL lo recorta a su máximo ($110/$111).</summary>
+    public double GrblJogFeedMmMin { get; set; } = 1000;
+
+    /// <summary>Avance del jog en Z (mm/min, al 100 %).</summary>
+    public double GrblJogFeedZMmMin { get; set; } = 300;
+
+    /// <summary>Avance de bajada de la sonda al calibrar altura (mm/min). Más lento = más preciso.</summary>
+    public double GrblProbeFeedMmMin { get; set; } = 60;
+
+    /// <summary>Avance de corte si el G-code no trae F (mm/min).</summary>
+    public double GrblDefaultFeedMmMin { get; set; } = 100;
+
+    /// <summary>RPM (palabra S) para el husillo cuando el G-code o el botón no la indican. 0 = usar el máximo de GRBL ($30).</summary>
+    public double GrblSpindleRpm { get; set; } = 0;
+
+    /// <summary>Segundos de espera para que el husillo tome velocidad al reanudar tras un cambio de herramienta.</summary>
+    public double GrblSpindleSpinUpS { get; set; } = 2.0;
+
+    // ---- comunes ----
+
     /// <summary>Pasos por 10 mm por eje ("corrección ligera" de Wegstr, 2400–2600, default 2500 → 0.004 mm/paso).</summary>
     public int StepsPer10mmX { get; set; } = 2500;
     public int StepsPer10mmY { get; set; } = 2500;

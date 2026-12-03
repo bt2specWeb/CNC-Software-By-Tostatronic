@@ -1,6 +1,6 @@
 # Tostatronic PCB CNC
 
-**Software libre de escritorio (Windows) para controlar la CNC [Wegstr](https://www.wegstr.com) sin el software original, pensado para fresar circuitos impresos (PCB).**
+**Software libre de escritorio (Windows) para fresar circuitos impresos (PCB) con la CNC [Wegstr](https://www.wegstr.com) —sin su software original— o con cualquier CNC genérica con firmware [GRBL 1.1](https://github.com/grbl/grbl) (3018 y similares).**
 
 Hecho en C# (.NET 8 + WPF), con interfaz en español. Nace de la necesidad de un flujo completo en un solo programa: controlar la máquina, mandar G-code con calibración de altura estilo Wegstr y, en fases siguientes, generar las trayectorias directamente desde los Gerber/Excellon de EasyEDA — incluyendo placas de dos caras con pines de calibración.
 
@@ -17,6 +17,21 @@ La Wegstr es una CNC excelente para PCB, pero su software es cerrado y no genera
 - Giro automático de 90° cuando la placa no cabe en el recorrido de la máquina.
 - Repaso de pistas: marcar sobre el dibujo qué anillos o zonas volver a fresar, sin mover el origen.
 - (En camino) Dos caras con asistente de calibración.
+
+## Dos máquinas, un mismo programa
+
+En la barra superior se elige la **máquina** (con ella desconectada): **Wegstr** o **GRBL 1.1 (genérica)**. Todo lo demás —CAM desde Gerber, vista en vivo, calibración de altura sobre las pistas, repaso, IR A POSICIÓN— es lo mismo para las dos; solo cambia cómo se habla con la máquina:
+
+| | Wegstr | GRBL 1.1 |
+|---|---|---|
+| Protocolo | binario propio, 9600 baudios; la PC genera cada paso | G-code por líneas, 115200 baudios; la máquina planea el movimiento |
+| Calibración de altura | toque de sonda del firmware Wegstr | sonda de GRBL (`G38.3`, pin *Probe* a la pinza y la broca) |
+| Compensación en el trabajo | ±1 paso de Z por comando | cada corte se parte en tramos ≤ 1 mm con su Z corregida |
+| Pausa | reanudable, permite mover la máquina | *feed hold* de GRBL: frena al instante, no permite mover; en un M0 (cambio de herramienta) sí |
+| Parada | reanudable | frena, vacía la cola y apaga el husillo; INICIO empieza de nuevo |
+| Velocidad (10–100 %) | escala los pasos | porcentaje de avance de GRBL (rápidos a 100/50/25 %) |
+
+Detalles, ajustes y primeros pasos con una GRBL: [`docs/grbl.md`](docs/grbl.md).
 
 ## El protocolo Wegstr, descifrado
 
@@ -39,6 +54,7 @@ La máquina **no habla GRBL**: usa un protocolo binario propio a 9600 baudios do
 - **Orientación**: si la placa no cabe en el recorrido de la máquina (configurable, por defecto 100 × 140 mm) pero sí girada, la **gira 90°** sola (también se puede forzar o impedir); los archivos salen con sufijo `_girada` y lo dicen en el encabezado. Si no cabe de ninguna forma, avisa.
 - **Repaso de pistas** (ventana propia, o desde el CAM con el aislamiento recién generado): carga un `.nc` de aislamiento (el de la app o los de `pcb_cnc.py` / `detector_cnc.py`), dibuja sus trayectorias numeradas y deja **marcar con clic** las que hay que volver a fresar, **quedarse con una sección** de una pista enorme (Ctrl + arrastrar a lo largo de ella: solo sale ese tramo, p. ej. el centro donde la placa se pandea) o **encerrar zonas** (Shift + arrastrar) de las que solo sale lo que queda dentro; se exporta un `<archivo>_seleccion.nc` con el mismo encabezado, origen y cierre que el original, a la profundidad que se pida, y se puede mandar directo a la máquina. La selección se guarda junto al archivo (`.repaso.json`). Admite un segundo `.nc` de fondo para ubicarse.
 - **Línea de comandos** (`tostatronic-cnc gerber <zip> [--salida DIR] [--cara] [--girar] [--recorrido 100x140] [--margen 2] ...` y `tostatronic-cnc repaso <archivo.nc> --anillos 1,5 --zona x0,y0,x1,y1 --tramo 92:80,40:80,90 --depth 0.12`) para convertir desde un script, con el mismo reporte.
+- **CNC genéricas con GRBL 1.1**: conexión con detección del firmware, jog continuo y por pasos (`$J=`), ceros (`G10 L20`), husillo, trabajos con *feed hold*, cambio de herramienta, calibración de altura con `G38.3`, botón **Desbloquear** (`$X`) y línea de comandos para `$$`, `$H` o cualquier G-code. Ver [`docs/grbl.md`](docs/grbl.md).
 - **Modo simulación**: un firmware falso ejecuta los paquetes a la cadencia real, con placa simulada (ligeramente inclinada, para que la calibración tenga algo que medir) y sonda funcional, para probar todo sin hardware.
 
 ## Compilar y correr
@@ -57,7 +73,7 @@ Pruebas:
 dotnet test
 ```
 
-Primer vuelo sin máquina: marca **“Simulación (sin máquina)”**, pulsa **Conectar**, baja Z con el jog hasta el toque (la placa simulada está 5 mm abajo), carga un `.nc` de [`examples gcode/`](examples%20gcode/) y pulsa **CALIBRAR ALTURA**: verás a la "máquina" sondear las pistas y medir la inclinación de la placa simulada antes de correr el trabajo compensado.
+Primer vuelo sin máquina: marca **“Simulación”**, pulsa **Conectar**, baja Z con el jog hasta el toque (la placa simulada está 5 mm abajo), carga un `.nc` de [`examples gcode/`](examples%20gcode/) y pulsa **CALIBRAR ALTURA**: verás a la "máquina" sondear las pistas y medir la inclinación de la placa simulada antes de correr el trabajo compensado.
 
 Convertir sin abrir la app (deja los `.nc` y `<placa>_reporte.txt` junto al ZIP, o en `--salida`):
 
@@ -70,15 +86,16 @@ La app también acepta argumentos: `Tostatronic.Cnc.App.exe archivo.nc` lo carga
 ## Estructura
 
 ```
-src/Tostatronic.Cnc.Core   protocolo binario, planeador de pasos, parser de G-code,
-                           controlador de máquina, calibración de altura, simulador
+src/Tostatronic.Cnc.Core   protocolo binario Wegstr y protocolo GRBL, planeador de pasos, parser de
+                           G-code, un controlador por máquina (misma interfaz), calibración de
+                           altura, simuladores de las dos máquinas
 src/Tostatronic.Cnc.Cam    parsers de Gerber/Excellon, carga y validación de la placa, geometría
                            (Clipper2), generación de aislamiento/barrenos/contorno con giro, presets,
                            emisión de G-code, reporte, repaso de pistas (selección y recorte)
 src/Tostatronic.Cnc.Cli    línea de comandos: gerber → .nc + reporte, repaso sin interfaz
 src/Tostatronic.Cnc.App    interfaz WPF (español): control, CAM con vista previa, repaso de pistas
 tests/                     pruebas xUnit (usan los G-code reales de "examples gcode")
-docs/                      análisis del protocolo Wegstr y plan del proyecto
+docs/                      análisis del protocolo Wegstr, guía de GRBL y plan del proyecto
 examples gcode/            G-code real de PCB fabricadas con este flujo
 examples gerber/           Gerber de ejemplo para la ventana "PCB desde Gerber"
 ```
@@ -91,11 +108,12 @@ examples gerber/           Gerber de ejemplo para la ventana "PCB desde Gerber"
 | B | Calibración de altura estilo Wegstr (sondeo sobre las pistas) | ✅ |
 | C | Gerber/Excellon (EasyEDA, Altium, KiCad) → aislamiento, barrenos y contorno, vista previa 2D, validaciones, giro 90° | ✅ |
 | D | Dos caras con pines de calibración (asistente de volteo, ajuste por mínimos cuadrados) | ⏳ |
+| G | CNC genéricas con GRBL 1.1 (misma app, selector de máquina) | ✅ en simulación; falta validarlo en una máquina real |
 | E | Repaso de pistas por anillo y por zona, línea de comandos | ✅ (falta historial de archivos y chequeos previos al envío) |
 
 ## Aviso
 
-Este software controla una máquina-herramienta real. Úsalo bajo tu propio riesgo, nunca dejes la máquina sin supervisión y verifica los recorridos en modo simulación antes de cortar. El proyecto no está afiliado a Wegstr; el análisis del protocolo se hizo únicamente para lograr interoperabilidad con hardware propio.
+Este software controla una máquina-herramienta real. Úsalo bajo tu propio riesgo, nunca dejes la máquina sin supervisión y verifica los recorridos en modo simulación antes de cortar. El soporte de GRBL está probado contra un simulador del firmware, todavía no en una máquina real: en el primer uso ten la mano en el paro de la máquina. El proyecto no está afiliado a Wegstr ni a GRBL; el análisis del protocolo se hizo únicamente para lograr interoperabilidad con hardware propio.
 
 ---
 
