@@ -115,6 +115,10 @@ examples gerber/           Gerber de ejemplo para la ventana "PCB desde Gerber"
 
 Este software controla una máquina-herramienta real. Úsalo bajo tu propio riesgo, nunca dejes la máquina sin supervisión y verifica los recorridos en modo simulación antes de cortar. El soporte de GRBL está probado contra un simulador del firmware, todavía no en una máquina real: en el primer uso ten la mano en el paro de la máquina. El proyecto no está afiliado a Wegstr ni a GRBL; el análisis del protocolo se hizo únicamente para lograr interoperabilidad con hardware propio.
 
+## Licencia
+
+[MIT](LICENSE): puedes usarlo, modificarlo y distribuirlo libremente conservando el aviso de autoría.
+
 ---
 
 Hecho por **Tostatronic** (Jorge Alvarado) con ayuda de Claude.
