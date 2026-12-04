@@ -61,7 +61,7 @@ Así el repaso, las dos caras y el G-code externo reciben exactamente el mismo t
   (con retorno a posición pausada), M0/M6 guiados.
 - Prueba contigo: mover la máquina, Z0 por toque, correr un .nc de tus scripts.
 
-### Fase B — Calibración de altura ✅ (implementada 2026-10-20; contrastada el 2026-10-21 con la captura del software original, ver `wegstr-analisis.md` §10; falta probar nuestra app en máquina)
+### Fase B — Calibración de altura ✅ (implementada 2026-10-20; contrastada el 2026-10-21 con la captura del software original, ver `wegstr-analisis.md` §10; probada en la Wegstr el 2026-12-02)
 
 Correcciones derivadas de la captura (2026-10-21): toda la calibración va con `0x3F` (el
 contador del firmware solo es coherente así), el firmware cuenta Z positivo hacia abajo
@@ -105,7 +105,7 @@ se aplica también en los G00 en XY, y la calibración queda en pausa reanudable
   G85 de 0.006 mm (ahora un solo barreno en el centro) y la semántica LZ/TZ estaba invertida
   (solo afectaba a Excellon de otros CAD con ceros suprimidos). La prueba
   `CargaUnZipConLaEstructuraDeEasyEdaStd` reproduce esa estructura con geometría propia.
-- Validado (2026-11-04) con una exportación real de **Altium Designer** (placa de un alumno):
+- Validado (2026-11-04) con una exportación real de **Altium Designer**:
   pulgadas con `FSTAX23Y23` (ceros FINALES omitidos), `G54Dnn`, D01/D03 modales sin repetir el
   código, taladro como Gerber (`PTH_Drill.gbr`, cada flash es un barreno), archivos `Pads_*`,
   `Legend_*`, `.apr/.REP/.RUL/.EXTREP` que hay que ignorar. Novedades a raíz de eso: cargador
@@ -118,10 +118,34 @@ se aplica también en los G00 en XY, y la calibración queda en pausa reanudable
   conversión se contrastó anillo por anillo contra una conversión independiente con shapely
   (Hausdorff máximo 0.02 mm, barrenos a 0.001 mm; shapely deja 6 anillos degenerados de
   0.008 mm de ancho dentro de letras que Clipper colapsa, correctamente).
-- Pendiente: probar en la máquina; el cambio de herramienta guiado entre trabajos (hoy son
+- Probado en la Wegstr (2026-12-04). Pendiente: el cambio de herramienta guiado entre trabajos (hoy son
   archivos separados, como el script); zoom/pan en la vista previa; mapa de alturas en colores.
 
-### Fase D — Dos caras con pines de calibración
+### Fase D — Dos caras con barrenos de calibración ✅ (implementada 2026-12-04; probada en la Wegstr el 2026-12-04; con GRBL solo en simulador)
+
+Cómo quedó (botón "Placa de DOS CARAS: asistente paso a paso" en *PCB desde Gerber*):
+- `Core/TwoSided`: `RigidTransform` (giro + desplazamiento por mínimos cuadrados, la misma fórmula de
+  `bascula_cnc.py`) y `TwoSidedCalibration` (captura punto por punto, predicción del siguiente, error por
+  punto, distancias medidas contra diseño, límite 0.10 mm).
+- `Cam/Jobs/TwoSidedJob`: barrenos de calibración AGREGADOS por el programa (decisión de Jorge,
+  2026-12-04; no son del diseño): `PlaceHoles` pone uno por esquina en un lugar libre de cobre en las dos
+  caras, y con clic se quitan o se ponen en otro punto; broca configurable (1.0 mm por defecto); viajan en
+  `CamOptions.ExtraDrills`. Numerados vistos en la cara 1 (1 junto a X0 Y0 y en sentido
+  horario). Cara 1 = aislamiento + todos los barrenos; cara 2 = aislamiento + contorno. La cara 2 se genera
+  con la corrección aplicada a la geometría (`CamOptions.SecondSide` / `Alignment`), no reescribiendo el
+  G-code, así el regreso a X0 Y0 no se mueve. Con la placa girada 90° la segunda cara lleva media vuelta
+  extra para que el volteo siga siendo de izquierda a derecha.
+- `App/DosCaras*`: asistente de 5 pasos con instrucciones en pantalla (colocar barrenos → cara 1 → voltear →
+  capturar 4, 3, 2, 1 con control manual propio → cara 2). "Ir al barreno" sube Z 3 mm antes de moverse; no
+  deja capturar con la máquina en movimiento; no deja generar con error mayor al límite salvo que se acepte.
+  La sesión se guarda en `<placa>_2caras_sesion.json` junto a los .nc y se retoma al reabrir.
+- Ejemplo para probar en simulación: `examples gerber/Gerber_Demo_DosCaras.zip`.
+- Probado en la Wegstr real (2026-12-04) con una placa de dos caras (un ATmega328 SMD): calibración
+  exacta entre caras y muy buena definición.
+- Pendiente: probarlo en una CNC con GRBL real (hoy solo simulador); mapa de alturas guardado por
+  cara; línea de comandos.
+
+Plan original:
 - 4 barrenos de calibración en la cara 1 (de montaje del diseño o elegidos en la vista previa),
   numerados 1=inf-izq, 2=sup-izq, 3=sup-der, 4=inf-der; volteo horizontal.
 - Asistente post-volteo exactamente como lo describes: capturar 4 → predecir y mandar la máquina

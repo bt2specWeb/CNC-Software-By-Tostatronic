@@ -171,6 +171,29 @@ public class GerberParserTests
 public class ExcellonParserTests
 {
     [Fact]
+    public void AltiumPulgadasConFileFormat25AntesDeInch()
+    {
+        // caso real (Altium 23): el formato 2:5 viene en un comentario ANTES de "INCH,LZ"
+        var holes = ExcellonParser.Parse("""
+            M48
+            ;FILE_FORMAT=2:5
+            INCH,LZ
+            T1F00S00C0.02800
+            %
+            T01
+            X00745Y0038
+            X011393Y0031129
+            M30
+            """);
+        Assert.Equal(2, holes.Count);
+        Assert.Equal(18.923, holes[0].X, 3);
+        Assert.Equal(9.652, holes[0].Y, 3);
+        Assert.Equal(28.938, holes[1].X, 3);
+        Assert.Equal(7.907, holes[1].Y, 3);
+        Assert.Equal(0.711, holes[0].Diameter, 3);
+    }
+
+    [Fact]
     public void FormatoMetricoConDecimales()
     {
         var holes = ExcellonParser.Parse("""

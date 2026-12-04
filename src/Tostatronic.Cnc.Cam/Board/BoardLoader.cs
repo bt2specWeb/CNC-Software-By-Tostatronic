@@ -96,7 +96,7 @@ public static class BoardLoader
                      ext is ".gts" or ".gbs" or ".gto" or ".gbo" or ".gtp" or ".gbp" or ".gd1" or ".gg1" or ".gpt" or ".gpb";
         if (isAux) return FileKind.Skip;
 
-        bool isGerberExt = ext is ".gbr" or ".gbx" or ".ger" or ".pho" or ".art" or ".gtl" or ".gbl" or ".gko" or ".gm1";
+        bool isGerberExt = ext is ".gbr" or ".gbx" or ".ger" or ".pho" or ".art" or ".gtl" or ".gbl" or ".gko" or ".gm1" or ".gm";
 
         // barrenos
         if (ext is ".drl" or ".xln" or ".exc" or ".drd" or ".ncd")
@@ -119,7 +119,8 @@ public static class BoardLoader
             return FileKind.CopperTop;
 
         // contorno
-        if (ext == ".gko" || ext == ".gm1" || n.Contains("outline") || n.Contains("boardoutline") || n.Contains("edge") ||
+        // .gm = capa "Profile" de Altium (el contorno cuando solo hay una capa mecánica)
+        if (ext == ".gko" || ext == ".gm1" || ext == ".gm" || n.Contains("outline") || n.Contains("boardoutline") || n.Contains("edge") ||
             n.Contains("mechanical1") || n.Contains("mechanical_1") || n.Contains("keep-out") || n.Contains("keepout"))
             return FileKind.Outline;
 
@@ -166,13 +167,16 @@ public static class BoardLoader
                 case FileKind.Excellon:
                     drillTexts.Add((Path.GetFileName(name), read())); break;
                 case FileKind.GerberDrill:
-                    gerberDrills.Add((Path.GetFileName(name), ParseInto(board, name, read))); break;
+                    if (ParseInto(board, name, read) is { } drillImg)
+                        gerberDrills.Add((Path.GetFileName(name), drillImg));
+                    break;
             }
         }
 
         if (top == null && bottom == null)
             throw new InvalidDataException(
-                "No se encontró ninguna capa de cobre (.GTL/.GBL, \"TopLayer\"/\"BottomLayer\", \"Copper_Signal_Top/Bot\") en los archivos.");
+                "No se encontró ninguna capa de cobre legible (.GTL/.GBL, \"TopLayer\"/\"BottomLayer\", \"Copper_Signal_Top/Bot\") en los archivos." +
+                (board.Warnings.Count > 0 ? " " + string.Join(" ", board.Warnings) : ""));
 
         board.CopperTop = top?.Filled;
         board.CopperBottom = bottom?.Filled;
@@ -449,9 +453,33 @@ public static class BoardLoader
         }
     }
 
-    private static GerberImage ParseInto(BoardModel board, string name, Func<string> read)
+    /// <summary>¿El contenido parece un Gerber? Un Gerber es texto con comandos terminados en *; un archivo
+    /// binario (p. ej. un documento de CAMtastic guardado con extensión .GBL) trae bytes nulos.</summary>
+    internal static bool LooksLikeGerber(string text)
     {
-        var img = GerberParser.Parse(read());
+        var head = text.Length > 4000 ? text[..4000] : text;
+        return !head.Contains('\0') && head.Contains('*') && (head.Contains('%') || head.Contains("D0") || head.Contains("G0"));
+    }
+
+    /// <summary>Lee un Gerber; si el archivo no lo es o está dañado, avisa y regresa null (la capa cuenta como
+    /// faltante) en vez de detener toda la carga.</summary>
+    private static GerberImage? ParseInto(BoardModel board, string name, Func<string> read)
+    {
+        string file = Path.GetFileName(name);
+        string text = read();
+        if (!LooksLikeGerber(text))
+        {
+            board.Warnings.Add($"{file}: NO es un archivo Gerber (es binario o de otro formato; pasa cuando un documento de " +
+                               "CAMtastic u otro programa se guarda con ese nombre). Se ignoró esa capa: hay que volver a exportarla.");
+            return null;
+        }
+        GerberImage img;
+        try { img = GerberParser.Parse(text); }
+        catch (Exception ex) when (ex is FormatException or OverflowException or IndexOutOfRangeException or ArgumentException)
+        {
+            board.Warnings.Add($"{file}: el Gerber está dañado y no se pudo leer ({ex.Message}). Se ignoró esa capa.");
+            return null;
+        }
         foreach (var w in img.Warnings)
             board.Warnings.Add($"{Path.GetFileName(name)}: {w}");
         return img;

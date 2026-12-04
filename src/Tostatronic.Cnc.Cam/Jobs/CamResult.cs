@@ -42,6 +42,16 @@ public sealed class CamResult
     /// <summary>Hallazgos informativos (qué se detectó y qué se decidió).</summary>
     public List<string> Info { get; } = new();
 
+    /// <summary>Barrenos de calibración de dos caras (número y posición de trabajo en esta cara); vacío en una cara.</summary>
+    public List<(int Number, PointD At)> CalibrationHoles { get; } = new();
+
+    /// <summary>Línea del encabezado que dice dónde está el origen, cuando no es la de siempre (segunda cara
+    /// de un trabajo de dos caras). Solo ASCII, sin paréntesis.</summary>
+    public string? OriginNote { get; set; }
+
+    /// <summary>Comentarios extra para el encabezado de cada .nc (solo ASCII, sin paréntesis).</summary>
+    public List<string> HeaderNotes { get; } = new();
+
     /// <summary>Archivos .nc generados, en orden de uso.</summary>
     public List<(string FileName, string Content)> Files { get; } = new();
 

@@ -50,6 +50,9 @@ public partial class CamViewModel : ObservableObject
     /// <summary>Pide abrir el repaso de pistas con el aislamiento generado (contenido, nombre, ruta ya guardada si la hay).</summary>
     public event Action<string, string, string?>? RepasoRequested;
 
+    /// <summary>Pide abrir el asistente de dos caras (placa, preset, opciones, carpeta de salida).</summary>
+    public event Action<BoardModel, CamPreset, CamOptions, string>? TwoSidedRequested;
+
     [RelayCommand]
     private void OpenZip()
     {
@@ -223,6 +226,20 @@ public partial class CamViewModel : ObservableObject
         var (name, content) = Result.Files[0]; // el aislamiento siempre va primero
         string? saved = GeneratedFiles.FirstOrDefault(f => Path.GetFileName(f) == name);
         RepasoRequested?.Invoke(content, name, saved ?? (Directory.Exists(OutputFolder) ? Path.Combine(OutputFolder, name) : null));
+    }
+
+    [RelayCommand]
+    private void OpenTwoSided()
+    {
+        if (_board == null || SelectedPreset == null) return;
+        if (!_board.HasFace(BoardFace.Bottom) || !_board.HasFace(BoardFace.Top))
+        {
+            WarningsText = "⚠ Esta placa solo trae cobre en una cara: para el asistente de dos caras hacen falta las capas " +
+                           "de cobre superior e inferior en el ZIP.";
+            return;
+        }
+        // copia del preset: lo que se edite después en esta ventana no cambia un trabajo de dos caras ya empezado
+        TwoSidedRequested?.Invoke(_board, SelectedPreset.Clone(), CurrentOptions, OutputFolder);
     }
 
     [RelayCommand]

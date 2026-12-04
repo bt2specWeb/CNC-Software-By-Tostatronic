@@ -19,13 +19,16 @@ internal static class GCodeEmitter
     private static void Header(StringBuilder g, CamResult r, string title, IEnumerable<string> extra, CamPreset p)
     {
         g.AppendLine($"( {r.BoardName} - {title} )");
-        g.AppendLine(r.Face == BoardFace.Bottom
-            ? "( mm, GRBL. X0 Y0 = esquina inf-izq vista desde el cobre. Z0 = cobre )"
-            : "( mm, GRBL. X0 Y0 = esquina inf-izq de la placa, cara superior. Z0 = cobre )");
+        g.AppendLine(r.OriginNote != null ? $"( {r.OriginNote} )"
+            : r.Face == BoardFace.Bottom
+                ? "( mm, GRBL. X0 Y0 = esquina inf-izq vista desde el cobre. Z0 = cobre )"
+                : "( mm, GRBL. X0 Y0 = esquina inf-izq de la placa, cara superior. Z0 = cobre )");
         if (r.Rotated)
             g.AppendLine($"( Placa girada 90 grados: {r.WidthMm.ToString("0.0", Inv)} mm en X por {r.HeightMm.ToString("0.0", Inv)} mm en Y )");
         foreach (var e in extra)
             g.AppendLine($"( {e} )");
+        foreach (var note in r.HeaderNotes)
+            g.AppendLine($"( {note} )");
         g.AppendLine("G21 G90 G17 G94");
         g.AppendLine($"G0 Z{N(p.TravelZMm)}");
         g.AppendLine($"M3 S{p.SpindleRpm}");

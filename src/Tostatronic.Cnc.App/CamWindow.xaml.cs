@@ -26,6 +26,9 @@ public partial class CamWindow : Window
             w.Show();
             w.LoadFromText(content, name, savedPath);
         };
+        // cuelga de la ventana principal: el asistente sigue abierto aunque se cierre esta
+        _vm.TwoSidedRequested += (board, preset, options, folder) =>
+            new DosCarasWindow(_main, board, preset, options, folder) { Owner = Owner ?? this }.Show();
     }
 
     private const double Pad = 4.0; // mm alrededor de la placa

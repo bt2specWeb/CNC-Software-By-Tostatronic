@@ -23,6 +23,7 @@ public static class ExcellonParser
         double unit = 1.0;            // 1 = mm
         bool trailingOmitted = true;  // LZ (default Excellon): pueden faltar ceros a la derecha
         int intDigits = 3, decimals = 3;
+        bool explicitFormat = false; // vino ";FILE_FORMAT=e:d": manda sobre el formato por defecto de INCH/METRIC
         bool inHeader = false;
         int currentTool = 0;
         double lastX = 0, lastY = 0;
@@ -43,6 +44,7 @@ public static class ExcellonParser
                     {
                         intDigits = fi;
                         decimals = fd;
+                        explicitFormat = true;
                     }
                 }
                 continue;
@@ -57,7 +59,7 @@ public static class ExcellonParser
                 unit = 1.0;
                 if (line.Contains("TZ")) trailingOmitted = false;
                 else if (line.Contains("LZ")) trailingOmitted = true;
-                SetFormat(line, ref intDigits, ref decimals, 3, 3);
+                SetFormat(line, ref intDigits, ref decimals, 3, 3, explicitFormat);
                 continue;
             }
             if (line.StartsWith("INCH") || line.StartsWith("M72"))
@@ -65,7 +67,7 @@ public static class ExcellonParser
                 unit = 25.4;
                 if (line.Contains("TZ")) trailingOmitted = false;
                 else if (line.Contains("LZ")) trailingOmitted = true;
-                SetFormat(line, ref intDigits, ref decimals, 2, 4);
+                SetFormat(line, ref intDigits, ref decimals, 2, 4, explicitFormat);
                 continue;
             }
 
@@ -128,7 +130,7 @@ public static class ExcellonParser
         if (!warnings.Contains(msg)) warnings.Add(msg);
     }
 
-    private static void SetFormat(string line, ref int intDigits, ref int decimals, int defInt, int defDec)
+    private static void SetFormat(string line, ref int intDigits, ref int decimals, int defInt, int defDec, bool keepIfNoMask)
     {
         // METRIC,LZ,000.000 → formato explícito opcional
         int dot = line.IndexOf('.');
@@ -142,8 +144,9 @@ public static class ExcellonParser
             decimals = i1 - dot - 1;
             if (intDigits == 0 || decimals == 0) { intDigits = defInt; decimals = defDec; }
         }
-        else
+        else if (!keepIfNoMask)
         {
+            // Altium escribe ";FILE_FORMAT=2:5" ANTES de "INCH,LZ": sin máscara aquí, se respeta aquel
             intDigits = defInt;
             decimals = defDec;
         }

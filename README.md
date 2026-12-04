@@ -4,9 +4,9 @@
 
 ![Ventana principal fresando una PCB en modo simulación](docs/img/ventana-principal.png)
 
-Hecho en C# (.NET 8 + WPF), con interfaz en español. Nace de la necesidad de un flujo completo en un solo programa: controlar la máquina, mandar G-code con calibración de altura estilo Wegstr y, en fases siguientes, generar las trayectorias directamente desde los Gerber/Excellon de EasyEDA — incluyendo placas de dos caras con pines de calibración.
+Hecho en C# (.NET 8 + WPF), con interfaz en español. Nace de la necesidad de un flujo completo en un solo programa: controlar la máquina, mandar G-code con calibración de altura estilo Wegstr, generar las trayectorias directamente desde los Gerber/Excellon de EasyEDA, Altium o KiCad y fresar placas de dos caras con barrenos de calibración y un asistente paso a paso.
 
-> ⚠️ **Proyecto en desarrollo activo.** Hoy están completas las **Fases A, B, C y E** (control de máquina, envío de G-code, calibración de altura, generación de trayectorias desde Gerber con validaciones y repaso de pistas, con modo simulación); C se validó con exportaciones reales de EasyEDA Std y de Altium Designer, y B se contrastó con una captura del tráfico real del software original fresando una placa (ver [`docs/wegstr-analisis.md` §10](docs/wegstr-analisis.md)); B y C aún están pendientes de probarse con nuestra app en la máquina. Ver el [plan por fases](docs/plan.md).
+> ⚠️ **Proyecto en desarrollo activo.** Hoy están completas las **Fases A, B, C, D y E** (control de máquina, envío de G-code, calibración de altura, generación de trayectorias desde Gerber con validaciones, placas de dos caras y repaso de pistas, con modo simulación). C se validó con exportaciones reales de EasyEDA Std y de Altium Designer. Las **dos caras se probaron en la Wegstr real el 4 de diciembre de 2026** con resultados excelentes. Con una CNC genérica (GRBL) todo funciona en el programa, pero todavía no se ha probado en una máquina real. Ver el [plan por fases](docs/plan.md).
 
 ## Guía visual
 
@@ -38,7 +38,7 @@ Con el G-code cargado, la pinza de la sonda en el cobre y Z a pocos mm de la pla
 
 ### 3. PCB desde Gerber
 
-Convierte el ZIP de fabricación de EasyEDA, Altium o KiCad en los `.nc` de aislamiento, barrenos y contorno.
+Convierte el ZIP de fabricación de EasyEDA, Altium o KiCad en los `.nc` de aislamiento, barrenos y contorno. Si un archivo del ZIP no es un Gerber (es binario o de otro formato), se ignora con un aviso y la carga sigue.
 
 ![Ventana PCB desde Gerber con la vista previa de la placa](docs/img/pcb-desde-gerber.png)
 
@@ -64,6 +64,22 @@ La misma ventana con **Máquina → GRBL 1.1 (genérica)**: aparecen el botón *
 
 ![La aplicación controlando una CNC con GRBL 1.1 en simulación](docs/img/grbl.png)
 
+### 6. Placas de dos caras
+
+En **PCB desde Gerber**, el botón **«⇄ Placa de DOS CARAS: asistente paso a paso…»** abre un asistente que te guía, con las instrucciones de cada paso en pantalla.
+
+| # | Paso |
+|---|---|
+| 1 | **Barrenos de calibración.** El programa coloca 4, uno cerca de cada esquina, en lugares sin cobre en ninguna de las dos caras. Con un clic sobre el dibujo se quitan o se ponen. La broca es configurable (1.0 mm por defecto). |
+| 2 | **Cara 1.** Se fresa el aislamiento y se hacen todos los barrenos: los del diseño y los de calibración. |
+| 3 | **Voltear.** La placa se voltea de izquierda a derecha, sin mover X0 ni Y0. |
+| 4 | **Calibrar el volteo.** Con **«Ir al barreno»** y **«Capturar»** centras la punta en cada barreno de calibración. El programa calcula el giro y el desplazamiento (ajuste por mínimos cuadrados) y avisa si el error pasa de 0.10 mm. |
+| 5 | **Cara 2.** El aislamiento y el contorno se generan ya corregidos. |
+
+> ✅ **Probado en la Wegstr real el 4 de diciembre de 2026** con una placa de dos caras (un ATmega328 SMD), con resultados excelentes: calibración exacta entre caras y muy buena definición.
+>
+> ⚠️ **Con una CNC genérica (GRBL)** el asistente funciona en el programa, pero todavía **NO se ha probado en una máquina real**.
+
 ## ¿Por qué?
 
 La Wegstr es una CNC excelente para PCB, pero su software es cerrado y no genera trayectorias: dependes de un CAM externo y de su flujo de trabajo. Este proyecto documenta el protocolo de la máquina mediante ingeniería inversa (solo para interoperabilidad; **no contiene código del software original**) y lo reimplementa desde cero, agregando lo que faltaba:
@@ -74,7 +90,7 @@ La Wegstr es una CNC excelente para PCB, pero su software es cerrado y no genera
 - Gerber/Excellon → trayectorias de aislamiento, barrenos y contorno, con vista previa y validación de la placa (una o dos capas, cobre suelto, pads muy juntos, anillos delgados, contorno faltante).
 - Giro automático de 90° cuando la placa no cabe en el recorrido de la máquina.
 - Repaso de pistas: marcar sobre el dibujo qué anillos o zonas volver a fresar, sin mover el origen.
-- (En camino) Dos caras con asistente de calibración.
+- Dos caras con asistente paso a paso: fresa y barrena la cara 1, te guía para voltear la placa, calibra el volteo con barrenos que el programa agrega en lugares sin cobre y genera la cara 2 ya corregida. Probado en la Wegstr real (4 de diciembre de 2026); con GRBL todavía no se ha probado en una máquina real.
 
 ## Dos máquinas, un mismo programa
 
@@ -95,7 +111,7 @@ Detalles, ajustes y primeros pasos con una GRBL: [`docs/grbl.md`](docs/grbl.md).
 
 La máquina **no habla GRBL**: usa un protocolo binario propio a 9600 baudios donde la PC manda ráfagas de micro-movimientos en pasos de motor (0.004 mm/paso) y la máquina contesta un byte de estado — incluido el toque de la sonda de Z, con el que hace su calibración de altura punto por punto sobre las pistas. El análisis completo (formato de paquetes, respuestas, control de flujo, autonivelación, G-code soportado) está en [`docs/wegstr-analisis.md`](docs/wegstr-analisis.md).
 
-## Características (Fases A–C)
+## Características
 
 - **Conexión**: detección automática del puerto (CH340), keep-alive, consola con tráfico TX/RX opcional.
 - **Control manual**: jog continuo con rampa de aceleración o por pasos fijos; también con teclado (flechas y Re Pág/Av Pág); velocidad ajustable en vivo (10–100 %).
@@ -107,9 +123,10 @@ La máquina **no habla GRBL**: usa un protocolo binario propio a 9600 baudios do
 - **Cambio de herramienta guiado** (M6 + M0).
 - **Paro de emergencia** siempre visible: corta el flujo de paquetes (la máquina termina a lo más ~0.17 mm) y apaga el husillo. *El botón físico del equipo sigue siendo el paro duro.*
 - **Calibración de altura (auto level) estilo Wegstr**: con el G-code cargado, sondea la placa **sobre las trayectorias de corte reales** (rejilla de 1 mm sobre las pistas, no una malla ciega), toma la referencia en X0 Y0 y durante el trabajo ajusta Z celda a celda (±1 paso por comando en cortes, desnivel completo en las bajadas, compensación de backlash de Z). El mapa se guarda junto al G-code (`.nivel.json`).
-- **PCB desde Gerber (CAM integrado)**: abre el ZIP de fabricación que exporta **EasyEDA, Altium Designer o KiCad** (o una carpeta con los archivos sueltos) y genera el aislamiento (offsets de la unión del cobre, N pasadas), los barrenos (brocas agrupadas 0.8/1.0/1.2 o broca única) y el contorno (por fuera, pasadas de 0.3 mm), con el mismo origen y formato de G-code del flujo probado de Tostatronic: X0 Y0 = esquina inferior izquierda vista desde el cobre (cara inferior en espejo; la superior sin espejo), Z0 = cobre. Incluye vista previa 2D con las pasadas al ancho real de la herramienta, presets editables, carga directa del .nc a la máquina y un reporte de validación que se guarda junto a los .nc. Parser propio de Gerber RS-274X (aperturas estándar y macros, arcos, regiones, polaridad, pulgadas con ceros finales omitidos, `G54Dnn` y códigos D modales como los de Altium) y Excellon; el taladro también puede venir como Gerber (`PTH_Drill.gbr` de Altium).
+- **PCB desde Gerber (CAM integrado)**: abre el ZIP de fabricación que exporta **EasyEDA, Altium Designer o KiCad** (o una carpeta con los archivos sueltos) y genera el aislamiento (offsets de la unión del cobre, N pasadas), los barrenos (brocas agrupadas 0.8/1.0/1.2 o broca única) y el contorno (por fuera, pasadas de 0.3 mm), con el mismo origen y formato de G-code del flujo probado de Tostatronic: X0 Y0 = esquina inferior izquierda vista desde el cobre (cara inferior en espejo; la superior sin espejo), Z0 = cobre. Incluye vista previa 2D con las pasadas al ancho real de la herramienta, presets editables, carga directa del .nc a la máquina y un reporte de validación que se guarda junto a los .nc. Parser propio de Gerber RS-274X (aperturas estándar y macros, arcos, regiones, polaridad, pulgadas con ceros finales omitidos, `G54Dnn` y códigos D modales como los de Altium) y Excellon (también el que exporta Altium); el taladro también puede venir como Gerber (`PTH_Drill.gbr` de Altium). Un archivo que no es Gerber (binario o de otro formato) se ignora con un aviso en vez de detener la carga.
 - **Validación de la placa** antes de fresar: detecta si es de **una capa** (la cara que trae pistas; la otra solo proyecta los pads pasantes) o de dos, y elige la cara a fresar; descarta y avisa del **cobre suelto** lejos de la placa (una pista olvidada fuera del diseño agrandaría la placa); marca en la vista previa con una × roja **dónde dos redes quedan más cerca que el ancho efectivo** de la V-bit (ahí el aislamiento no las separa); avisa de barrenos fuera del cobre y de pads con **anillo de cobre** menor a 0.25 mm; si no hay capa de contorno usa el rectángulo del cobre más un margen configurable.
 - **Orientación**: si la placa no cabe en el recorrido de la máquina (configurable, por defecto 100 × 140 mm) pero sí girada, la **gira 90°** sola (también se puede forzar o impedir); los archivos salen con sufijo `_girada` y lo dicen en el encabezado. Si no cabe de ninguna forma, avisa.
+- **Placas de dos caras** (asistente de 5 pasos, desde *PCB desde Gerber*): el programa agrega hasta 4 **barrenos de calibración**, uno cerca de cada esquina, en lugares sin cobre en ninguna de las dos caras (con clic se quitan o se ponen; broca configurable, 1.0 mm por defecto). La cara 1 lleva el aislamiento y todos los barrenos. Se voltea la placa de izquierda a derecha sin mover X0/Y0 y, con «Ir al barreno» y «Capturar», se centra la punta en cada barreno; el programa calcula giro y desplazamiento por mínimos cuadrados y avisa si el error pasa de 0.10 mm. La cara 2 (aislamiento y contorno) sale ya corregida. Probado en la Wegstr real; con GRBL, solo en simulación.
 - **Repaso de pistas** (ventana propia, o desde el CAM con el aislamiento recién generado): carga un `.nc` de aislamiento (el de la app o los de `pcb_cnc.py` / `detector_cnc.py`), dibuja sus trayectorias numeradas y deja **marcar con clic** las que hay que volver a fresar, **quedarse con una sección** de una pista enorme (Ctrl + arrastrar a lo largo de ella: solo sale ese tramo, p. ej. el centro donde la placa se pandea) o **encerrar zonas** (Shift + arrastrar) de las que solo sale lo que queda dentro; se exporta un `<archivo>_seleccion.nc` con el mismo encabezado, origen y cierre que el original, a la profundidad que se pida, y se puede mandar directo a la máquina. La selección se guarda junto al archivo (`.repaso.json`). Admite un segundo `.nc` de fondo para ubicarse.
 - **Línea de comandos** (`tostatronic-cnc gerber <zip> [--salida DIR] [--cara] [--girar] [--recorrido 100x140] [--margen 2] ...` y `tostatronic-cnc repaso <archivo.nc> --anillos 1,5 --zona x0,y0,x1,y1 --tramo 92:80,40:80,90 --depth 0.12`) para convertir desde un script, con el mismo reporte.
 - **CNC genéricas con GRBL 1.1**: conexión con detección del firmware, jog continuo y por pasos (`$J=`), ceros (`G10 L20`), husillo, trabajos con *feed hold*, cambio de herramienta, calibración de altura con `G38.3`, botón **Desbloquear** (`$X`) y línea de comandos para `$$`, `$H` o cualquier G-code. Ver [`docs/grbl.md`](docs/grbl.md).
@@ -161,7 +178,8 @@ src/Tostatronic.Cnc.Cam    parsers de Gerber/Excellon, carga y validación de la
                            (Clipper2), generación de aislamiento/barrenos/contorno con giro, presets,
                            emisión de G-code, reporte, repaso de pistas (selección y recorte)
 src/Tostatronic.Cnc.Cli    línea de comandos: gerber → .nc + reporte, repaso sin interfaz
-src/Tostatronic.Cnc.App    interfaz WPF (español): control, CAM con vista previa, repaso de pistas
+src/Tostatronic.Cnc.App    interfaz WPF (español): control, CAM con vista previa, repaso de pistas,
+                           asistente de dos caras
 tests/                     pruebas xUnit (usan los G-code reales de "examples gcode")
 docs/                      análisis del protocolo Wegstr, guía de GRBL y plan del proyecto
 examples gcode/            G-code real de PCB fabricadas con este flujo
@@ -175,7 +193,7 @@ examples gerber/           Gerber de ejemplo para la ventana "PCB desde Gerber"
 | A | Conexión, jog, ceros, husillo, envío de G-code, simulador | ✅ |
 | B | Calibración de altura estilo Wegstr (sondeo sobre las pistas) | ✅ |
 | C | Gerber/Excellon (EasyEDA, Altium, KiCad) → aislamiento, barrenos y contorno, vista previa 2D, validaciones, giro 90° | ✅ |
-| D | Dos caras con pines de calibración (asistente de volteo, ajuste por mínimos cuadrados) | ⏳ |
+| D | Dos caras con barrenos de calibración (asistente de volteo, ajuste por mínimos cuadrados) | ✅ probado en la Wegstr (2026-12-04); con GRBL falta probarlo en una máquina real |
 | G | CNC genéricas con GRBL 1.1 (misma app, selector de máquina) | ✅ en simulación; falta validarlo en una máquina real |
 | E | Repaso de pistas por anillo y por zona, línea de comandos | ✅ (falta historial de archivos y chequeos previos al envío) |
 

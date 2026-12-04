@@ -19,9 +19,9 @@
     <ApplicationIcon>Tostatronic.ico</ApplicationIcon>
     <!-- La version manda en las actualizaciones: AutoUpdater.NET la compara con la publicada en GitHub Releases.
          Para sacar una version nueva: subirla aqui y correr installer/publicar.ps1 (ver docs/instalador.md). -->
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>Tostatronic PCB CNC</Product>
     <Company>Tostatronic</Company>
     <Copyright>Copyright (c) 2026 Tostatronic (Jorge Alvarado). Licencia MIT.</Copyright>

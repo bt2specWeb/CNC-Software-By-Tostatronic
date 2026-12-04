@@ -2,6 +2,8 @@ using System.Globalization;
 using Clipper2Lib;
 using Tostatronic.Cnc.Cam.Board;
 using Tostatronic.Cnc.Cam.Geometry;
+using Tostatronic.Cnc.Cam.Gerber;
+using Tostatronic.Cnc.Core.TwoSided;
 
 namespace Tostatronic.Cnc.Cam.Jobs;
 
@@ -24,6 +26,96 @@ public sealed class CamOptions
     /// <summary>Recorrido útil de la máquina en X y Y (mm), para decidir el giro y avisar si no cabe.</summary>
     public double TravelXMm { get; set; } = 100;
     public double TravelYMm { get; set; } = 140;
+
+    /// <summary>Esta cara se fresa DESPUÉS de voltear la placa de izquierda a derecha: sus
+    /// coordenadas son las de la otra cara reflejadas en X (X → ancho − X, misma Y), también
+    /// cuando la placa va girada 90°.</summary>
+    public bool SecondSide { get; set; }
+
+    /// <summary>Corrección medida con los barrenos de calibración tras el volteo (giro +
+    /// desplazamiento en mm de trabajo); null = ninguna.</summary>
+    public RigidTransform? Alignment { get; set; }
+
+    /// <summary>Barrenos que no vienen en el diseño (los de calibración de dos caras), en mm de diseño.
+    /// Se taladran con una broca de su mismo diámetro, o con la broca única si el preset la pide.</summary>
+    public List<DrillHole> ExtraDrills { get; } = new();
+}
+
+/// <summary>Paso de coordenadas de diseño a coordenadas de trabajo para una cara.</summary>
+internal readonly struct WorkFrame
+{
+    private readonly bool _mirror, _flip180;
+    private readonly long _minX, _minY, _maxX, _w, _h;
+    private readonly RigidTransform? _align;
+
+    /// <summary>La placa va girada 90°.</summary>
+    public bool Rotate { get; }
+
+    public WorkFrame(BoardModel board, BoardFace face, CamOptions o)
+    {
+        _mirror = face == BoardFace.Bottom;
+        _minX = Geo.L(board.MinX);
+        _minY = Geo.L(board.MinY);
+        _maxX = Geo.L(board.MaxX);
+        _w = Geo.L(board.WidthMm);
+        _h = Geo.L(board.HeightMm);
+        Rotate = ResolveRotate(board, o);
+        // girada, el espejo de las dos caras queda en Y; media vuelta lo regresa a X, que es
+        // lo que pasa físicamente al voltear de izquierda a derecha
+        _flip180 = o.SecondSide && Rotate;
+        _align = o.Alignment is { IsIdentity: false } t ? t : null;
+    }
+
+    public static bool ResolveRotate(BoardModel board, CamOptions o)
+    {
+        double w = board.WidthMm, h = board.HeightMm;
+        bool fitsAsIs = w <= o.TravelXMm + 1e-6 && h <= o.TravelYMm + 1e-6;
+        bool fitsRotated = h <= o.TravelXMm + 1e-6 && w <= o.TravelYMm + 1e-6;
+        return o.Rotation switch
+        {
+            RotationMode.Rotate90 => true,
+            RotationMode.None => false,
+            _ => !fitsAsIs && fitsRotated,
+        };
+    }
+
+    /// <summary>Diseño → trabajo: traslado al origen, espejo X si es la cara inferior y, si se gira,
+    /// rotación de 90° en sentido horario: (x, y) → (y, W − x), con W el ancho de la placa ya en el
+    /// origen. Después, la media vuelta de la segunda cara girada y la corrección del volteo.</summary>
+    public Point64 Map(Point64 pt)
+    {
+        long x = _mirror ? _maxX - pt.X : pt.X - _minX;
+        long y = pt.Y - _minY;
+        if (Rotate) (x, y) = (y, _w - x);
+        if (_flip180) { x = _h - x; y = _w - y; }
+        if (_align is { } t)
+        {
+            var (ax, ay) = t.Apply(Geo.Mm(x), Geo.Mm(y));
+            return Geo.Pt(ax, ay);
+        }
+        return new Point64(x, y);
+    }
+
+    /// <summary>Trabajo → diseño, para la primera cara (sin la media vuelta ni la corrección del volteo).</summary>
+    public Point64 Unmap(Point64 pt)
+    {
+        long x = pt.X, y = pt.Y;
+        if (Rotate) (x, y) = (_w - y, x);
+        return new Point64(_mirror ? _maxX - x : x + _minX, y + _minY);
+    }
+
+    public Paths64 Map(Paths64 paths)
+    {
+        var outPaths = new Paths64(paths.Count);
+        foreach (var path in paths)
+        {
+            var np = new Path64(path.Count);
+            foreach (var pt in path)
+                np.Add(Map(pt));
+            outPaths.Add(np);
+        }
+        return outPaths;
+    }
 }
 
 /// <summary>
@@ -46,23 +138,16 @@ public static class CamGenerator
             throw new InvalidOperationException(
                 $"La placa no trae cobre en la cara {(face == BoardFace.Bottom ? "inferior" : "superior")}.");
 
-        bool mirror = face == BoardFace.Bottom;
-        long minX = Geo.L(board.MinX), minY = Geo.L(board.MinY), maxX = Geo.L(board.MaxX);
         double w = board.WidthMm, h = board.HeightMm;
 
         // ---- orientación ----
         bool fitsAsIs = w <= o.TravelXMm + 1e-6 && h <= o.TravelYMm + 1e-6;
         bool fitsRotated = h <= o.TravelXMm + 1e-6 && w <= o.TravelYMm + 1e-6;
-        bool rotate = o.Rotation switch
-        {
-            RotationMode.Rotate90 => true,
-            RotationMode.None => false,
-            _ => !fitsAsIs && fitsRotated,
-        };
-        long widthUnits = Geo.L(w);
+        var frame = new WorkFrame(board, face, o);
+        bool rotate = frame.Rotate;
 
-        var copper = Geo.Union(Transform(copperRaw, mirror, rotate, minX, minY, maxX, widthUnits));
-        var outline = Geo.Union(Transform(board.Outline, mirror, rotate, minX, minY, maxX, widthUnits));
+        var copper = Geo.Union(frame.Map(copperRaw));
+        var outline = Geo.Union(frame.Map(board.Outline));
 
         var result = new CamResult
         {
@@ -113,7 +198,7 @@ public static class CamGenerator
         }
 
         // ---- barrenos ----
-        foreach (var group in GroupDrills(board, mirror, rotate, p))
+        foreach (var group in GroupDrills(board, frame, p, o))
             result.DrillGroups[group.Key] = OrderPoints(group.Value);
 
         // ---- contorno ----
@@ -173,27 +258,15 @@ public static class CamGenerator
 
     // ---- transformación a coordenadas de trabajo ----
 
-    /// <summary>Diseño → trabajo: traslado al origen, espejo X si es la cara inferior y, si se gira,
-    /// rotación de 90° en sentido horario: (x, y) → (y, W − x), con W el ancho de la placa ya en el origen.</summary>
-    private static Point64 ToWork(Point64 pt, bool mirror, bool rotate, long minX, long minY, long maxX, long widthUnits)
-    {
-        long x = mirror ? maxX - pt.X : pt.X - minX;
-        long y = pt.Y - minY;
-        return rotate ? new Point64(y, widthUnits - x) : new Point64(x, y);
-    }
+    /// <summary>Dónde queda un punto del diseño (mm) sobre la CNC para esa cara y esas opciones.</summary>
+    public static PointD DesignToWork(BoardModel board, BoardFace face, CamOptions o, double xMm, double yMm) =>
+        Geo.MmPt(new WorkFrame(board, face, o).Map(Geo.Pt(xMm, yMm)));
 
-    private static Paths64 Transform(Paths64 paths, bool mirror, bool rotate, long minX, long minY, long maxX, long widthUnits)
-    {
-        var outPaths = new Paths64(paths.Count);
-        foreach (var path in paths)
-        {
-            var np = new Path64(path.Count);
-            foreach (var pt in path)
-                np.Add(ToWork(pt, mirror, rotate, minX, minY, maxX, widthUnits));
-            outPaths.Add(np);
-        }
-        return outPaths;
-    }
+    /// <summary>A qué punto del diseño (mm) corresponde un punto sobre la CNC. Solo para una cara sin volteo
+    /// (ignora <see cref="CamOptions.SecondSide"/> y <see cref="CamOptions.Alignment"/>).</summary>
+    public static PointD WorkToDesign(BoardModel board, BoardFace face, CamOptions o, double xMm, double yMm) =>
+        Geo.MmPt(new WorkFrame(board, face, new CamOptions { Rotation = o.Rotation, TravelXMm = o.TravelXMm, TravelYMm = o.TravelYMm })
+            .Unmap(Geo.Pt(xMm, yMm)));
 
     private static PathD ToMm(Path64 path)
     {
@@ -264,14 +337,14 @@ public static class CamGenerator
     public static double BitFor(double designDiameter) =>
         designDiameter < 1.0 ? 0.8 : designDiameter < 1.2 ? 1.0 : 1.2;
 
-    private static Dictionary<double, List<PointD>> GroupDrills(BoardModel board, bool mirror, bool rotate, CamPreset p)
+    private static Dictionary<double, List<PointD>> GroupDrills(BoardModel board, WorkFrame frame, CamPreset p, CamOptions o)
     {
         var groups = new Dictionary<double, List<PointD>>();
-        long minX = Geo.L(board.MinX), minY = Geo.L(board.MinY), maxX = Geo.L(board.MaxX), width = Geo.L(board.WidthMm);
-        foreach (var hole in board.Drills)
+        // los del diseño se agrupan por broca; los agregados van con la broca de su diámetro exacto
+        foreach (var (hole, extra) in board.Drills.Select(h => (h, false)).Concat(o.ExtraDrills.Select(h => (h, true))))
         {
-            double bit = p.DrillSingleBit ? p.DrillSingleBitMm : BitFor(hole.Diameter);
-            var pt = ToWork(Geo.Pt(hole.X, hole.Y), mirror, rotate, minX, minY, maxX, width);
+            double bit = p.DrillSingleBit ? p.DrillSingleBitMm : extra ? Math.Round(hole.Diameter, 2) : BitFor(hole.Diameter);
+            var pt = frame.Map(Geo.Pt(hole.X, hole.Y));
             if (!groups.TryGetValue(bit, out var list))
                 groups[bit] = list = new List<PointD>();
             list.Add(Geo.MmPt(pt));

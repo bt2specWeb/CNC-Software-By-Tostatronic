@@ -158,6 +158,9 @@
                         <Button Content="✎ Repaso de pistas de este aislamiento…" Margin="0,8,0,0" Height="34"
                                 Command="{Binding OpenRepasoCommand}" IsEnabled="{Binding HasResult}"
                                 ToolTip="Elige a mano qué anillos o zonas volver a fresar si algo no salió bien"/>
+                        <Button Content="⇄ Placa de DOS CARAS: asistente paso a paso…" Margin="0,8,0,0" Height="34"
+                                Command="{Binding OpenTwoSidedCommand}" IsEnabled="{Binding HasBoard}"
+                                ToolTip="Fresa la cara 1 con todos los barrenos, te guía para voltear la placa, calibra el volteo con los barrenos y genera la cara 2 ya corregida"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
