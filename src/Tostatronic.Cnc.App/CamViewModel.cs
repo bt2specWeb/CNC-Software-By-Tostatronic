@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -10,11 +12,17 @@ namespace Tostatronic.Cnc.App;
 
 /// <summary>Lógica de la ventana "PCB desde Gerber": cargar placa, validar, generar trayectorias,
 /// guardar los .nc, mandarlos a la máquina y pasar el aislamiento al repaso de pistas.</summary>
-public partial class CamViewModel : ObservableObject
+public partial class CamViewModel : ObservableObject, IDisposable
 {
     private readonly MainViewModel _main;
     private BoardModel? _board;
     private string? _sourcePath;
+    private KiCadExport? _kiCadImport;
+    private string? _kiCadCli;
+    private CancellationTokenSource? _importCancellation;
+    private bool _disposed;
+
+    [ObservableProperty] private bool isImporting;
 
     public CamViewModel(MainViewModel main)
     {
@@ -27,7 +35,7 @@ public partial class CamViewModel : ObservableObject
 
     public ObservableCollection<CamPreset> Presets { get; }
     [ObservableProperty] private CamPreset? selectedPreset;
-    [ObservableProperty] private string boardInfo = Ui.Text("Abre el ZIP de fabricación que exporta EasyEDA, Altium o KiCad (Gerber + barrenos), o una carpeta con los archivos sueltos.", "Open the manufacturing ZIP exported by EasyEDA, Altium or KiCad (Gerber and drill files), or a folder containing the individual files.");
+    [ObservableProperty] private string boardInfo = Ui.Text("Abre una placa KiCad (.kicad_pcb), un ZIP de fabricación o una carpeta Gerber.", "Open a KiCad PCB (.kicad_pcb), manufacturing ZIP, or Gerber folder.");
     [ObservableProperty] private string resultInfo = "";
     [ObservableProperty] private string warningsText = "";
     [ObservableProperty] private string infoText = "";
@@ -56,6 +64,77 @@ public partial class CamViewModel : ObservableObject
     public event Action<BoardModel, CamPreset, CamOptions, string>? TwoSidedRequested;
 
     [RelayCommand]
+    private async Task OpenKiCadAsync()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = Ui.Text("Abrir placa KiCad", "Open KiCad PCB"),
+            Filter = "KiCad PCB (*.kicad_pcb)|*.kicad_pcb",
+        };
+        if (dlg.ShowDialog() != true) return;
+        _kiCadCli = _kiCadCli != null && File.Exists(_kiCadCli) ? _kiCadCli : KiCadExport.FindCli();
+        if (_kiCadCli == null)
+        {
+            var cli = new OpenFileDialog
+            {
+                Title = Ui.Text("Selecciona kicad-cli.exe (instala KiCad 8 o posterior)", "Select kicad-cli.exe (install KiCad 8 or later)"),
+                Filter = "KiCad CLI (kicad-cli.exe)|kicad-cli.exe",
+                FileName = "kicad-cli.exe",
+            };
+            if (cli.ShowDialog() != true) return;
+            _kiCadCli = cli.FileName;
+        }
+
+        ClearSource();
+        IsImporting = true;
+        BoardInfo = Ui.Text("Exportando la placa con KiCad…", "Exporting the PCB with KiCad…");
+        using var cancellation = new CancellationTokenSource();
+        _importCancellation = cancellation;
+        try
+        {
+            var session = await KiCadExport.ExportAsync(_kiCadCli, dlg.FileName, cancellation.Token);
+            if (_disposed) { session.Dispose(); return; }
+            _kiCadImport = session;
+            _sourcePath = session.Folder;
+            LoadBoard(Path.GetDirectoryName(dlg.FileName));
+        }
+        catch (Exception ex)
+        {
+            if (!_disposed)
+            {
+                ClearSource();
+                BoardInfo = Ui.Text("No se pudo importar KiCad: ", "KiCad import failed: ") + ex.Message;
+            }
+        }
+        finally
+        {
+            _importCancellation = null;
+            if (!_disposed) IsImporting = false;
+        }
+    }
+
+    private void ClearSource()
+    {
+        _kiCadImport?.Dispose();
+        _kiCadImport = null;
+        _sourcePath = null;
+        _board = null;
+        Result = null;
+        HasBoard = HasResult = false;
+        GeneratedFiles.Clear();
+        SelectedFile = null;
+        ResultInfo = InfoText = WarningsText = "";
+        ResultChanged?.Invoke();
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _importCancellation?.Cancel();
+        _kiCadImport?.Dispose();
+    }
+
+    [RelayCommand]
     private void OpenZip()
     {
         var dlg = new OpenFileDialog
@@ -64,6 +143,7 @@ public partial class CamViewModel : ObservableObject
             Filter = Ui.Text("ZIP de fabricación (*.zip)|*.zip|Todos (*.*)|*.*", "Manufacturing ZIP (*.zip)|*.zip|All files (*.*)|*.*"),
         };
         if (dlg.ShowDialog() != true) return;
+        ClearSource();
         _sourcePath = dlg.FileName;
         LoadBoard(Path.GetDirectoryName(dlg.FileName)!);
     }
@@ -71,6 +151,7 @@ public partial class CamViewModel : ObservableObject
     /// <summary>Abre un ZIP de fabricación o una carpeta sin pasar por el diálogo (argumento --gerber).</summary>
     public void OpenPath(string path)
     {
+        ClearSource();
         _sourcePath = path;
         LoadBoard(Directory.Exists(path) ? path : Path.GetDirectoryName(path));
     }
@@ -80,6 +161,7 @@ public partial class CamViewModel : ObservableObject
     {
         var dlg = new OpenFolderDialog { Title = Ui.Text("Carpeta con los Gerber y los barrenos", "Folder containing Gerber and drill files") };
         if (dlg.ShowDialog() != true) return;
+        ClearSource();
         _sourcePath = dlg.FolderName;
         LoadBoard(dlg.FolderName);
     }
@@ -95,7 +177,7 @@ public partial class CamViewModel : ObservableObject
         if (_sourcePath == null) return;
         try
         {
-            _board = BoardLoader.LoadPath(_sourcePath, LoadOptions);
+            _board = _kiCadImport != null ? _kiCadImport.LoadBoard(LoadOptions) : BoardLoader.LoadPath(_sourcePath, LoadOptions);
             if (folder != null) OutputFolder = folder;
             HasBoard = true;
             // la cara que trae pistas; si la elegida no tiene cobre, la otra
@@ -116,6 +198,9 @@ public partial class CamViewModel : ObservableObject
             HasBoard = false;
             HasResult = false;
             Result = null;
+            GeneratedFiles.Clear();
+            SelectedFile = null;
+            ResultInfo = "";
             BoardInfo = Ui.Text("No se pudo cargar: ", "Could not load: ") + ex.Message;
             InfoText = "";
             WarningsText = "";
@@ -169,6 +254,7 @@ public partial class CamViewModel : ObservableObject
             HasResult = false;
         }
         GeneratedFiles.Clear();
+        SelectedFile = null;
         ResultChanged?.Invoke();
     }
 
@@ -197,7 +283,7 @@ public partial class CamViewModel : ObservableObject
 
     /// <summary>Texto del reporte de validación: lo mismo que se ve en pantalla, para dejarlo junto a los .nc.</summary>
     public string BuildReport() =>
-        Result == null || SelectedPreset == null ? "" : CamReport.Build(Result, SelectedPreset, CurrentOptions, _sourcePath);
+        Result == null || SelectedPreset == null ? "" : CamReport.Build(Result, SelectedPreset, CurrentOptions, _kiCadImport?.BoardPath ?? _sourcePath);
 
     private CamOptions CurrentOptions => new()
     {
@@ -237,7 +323,7 @@ public partial class CamViewModel : ObservableObject
         if (!_board.HasFace(BoardFace.Bottom) || !_board.HasFace(BoardFace.Top))
         {
             WarningsText = Ui.Text("⚠ Esta placa solo trae cobre en una cara: para el asistente de dos caras hacen falta las capas ", "⚠ This board has copper on only one side: the double-sided wizard requires both ") +
-                           Ui.Text("de cobre superior e inferior en el ZIP.", "top and bottom copper layers in the ZIP.");
+                           Ui.Text("de cobre superior e inferior en el ZIP.", "top and bottom copper layers in the source.");
             return;
         }
         // copia del preset: lo que se edite después en esta ventana no cambia un trabajo de dos caras ya empezado

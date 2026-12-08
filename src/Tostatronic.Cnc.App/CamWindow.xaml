@@ -19,7 +19,7 @@
             <Setter Property="FontSize" Value="12"/>
         </Style>
     </Window.Resources>
-    <Grid Margin="12">
+    <Grid Margin="12" IsEnabled="{Binding IsImporting, Converter={StaticResource Inverse}}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="440"/>
             <ColumnDefinition Width="*"/>
@@ -31,10 +31,11 @@
                 <Border Style="{StaticResource PanelStyle}">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Ui_BOARD_d5f93faf}" Style="{StaticResource PanelTitle}"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="{DynamicResource Ui_Open_ZIP_75e01b82}" Style="{StaticResource AccentButton}" Command="{Binding OpenZipCommand}"/>
-                            <Button Content="{DynamicResource Ui_Open_folder_72f2a9c4}" Margin="8,0,0,0" Command="{Binding OpenFolderCommand}"/>
-                        </StackPanel>
+                        <WrapPanel>
+                            <Button Content="{DynamicResource Ui_Open_KiCad_PCB}" Style="{StaticResource AccentButton}" Command="{Binding OpenKiCadCommand}" Margin="0,0,8,4"/>
+                            <Button Content="{DynamicResource Ui_Open_ZIP_75e01b82}" Command="{Binding OpenZipCommand}" Margin="0,0,8,4"/>
+                            <Button Content="{DynamicResource Ui_Open_folder_72f2a9c4}" Command="{Binding OpenFolderCommand}" Margin="0,0,0,4"/>
+                        </WrapPanel>
                         <TextBlock Text="{Binding BoardInfo}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                         <Grid Margin="0,10,0,0">

@@ -19,6 +19,7 @@ public partial class CamWindow : Window
         _main = main;
         _vm = new CamViewModel(main);
         DataContext = _vm;
+        Closed += (_, _) => _vm.Dispose();
         _vm.ResultChanged += () => Dispatcher.BeginInvoke(RenderPreview);
         _vm.RepasoRequested += (content, name, savedPath) =>
         {

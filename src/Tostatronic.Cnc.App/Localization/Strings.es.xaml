@@ -73,8 +73,8 @@
     <sys:String x:Key="Ui_Outline_feed_47426909">F contorno</sys:String>
     <sys:String x:Key="Ui_Outline_pass_depth_mm_79bc4b3b">Pasada contorno (mm)</sys:String>
     <sys:String x:Key="Ui_PAUSE_79f2496e">⏸ PAUSA</sys:String>
-    <sys:String x:Key="Ui_PCB_from_Gerber_Tostatronic_CNC_9c64c099">PCB desde Gerber — Tostatronic CNC</sys:String>
-    <sys:String x:Key="Ui_PCB_from_Gerber_c1354461">PCB desde Gerber…</sys:String>
+    <sys:String x:Key="Ui_PCB_from_Gerber_Tostatronic_CNC_9c64c099">PCB CAM — Tostatronic CNC</sys:String>
+    <sys:String x:Key="Ui_PCB_from_Gerber_c1354461">CAM de PCB…</sys:String>
     <sys:String x:Key="Ui_PREVIEW_as_seen_on_the_CNC_red_nets_that_wil_858f845e">VISTA PREVIA (como se ve sobre la CNC; × rojas = redes que quedarán unidas)</sys:String>
     <sys:String x:Key="Ui_Passes_76386748">Pasadas</sys:String>
     <sys:String x:Key="Ui_Place_a_hole_near_each_corner_where_both_sid_2aacde4a">Pone un barreno cerca de cada esquina, en un lugar sin cobre en ninguna de las dos caras</sys:String>
@@ -127,4 +127,5 @@
     <sys:String x:Key="Ui_SaveLanguage">Guardar para el próximo inicio</sys:String>
     <sys:String x:Key="Ui_SpindleOff">HUSILLO: APAGADO</sys:String>
     <sys:String x:Key="Ui_SpindleOn">HUSILLO: ENCENDIDO ⟳</sys:String>
+    <sys:String x:Key="Ui_Open_KiCad_PCB">Abrir PCB KiCad…</sys:String>
 </ResourceDictionary>

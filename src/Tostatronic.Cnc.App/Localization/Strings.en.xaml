@@ -73,8 +73,8 @@
     <sys:String x:Key="Ui_Outline_feed_47426909">Outline feed</sys:String>
     <sys:String x:Key="Ui_Outline_pass_depth_mm_79bc4b3b">Outline pass depth (mm)</sys:String>
     <sys:String x:Key="Ui_PAUSE_79f2496e">⏸ PAUSE</sys:String>
-    <sys:String x:Key="Ui_PCB_from_Gerber_Tostatronic_CNC_9c64c099">PCB from Gerber — Tostatronic CNC</sys:String>
-    <sys:String x:Key="Ui_PCB_from_Gerber_c1354461">PCB from Gerber…</sys:String>
+    <sys:String x:Key="Ui_PCB_from_Gerber_Tostatronic_CNC_9c64c099">PCB CAM — Tostatronic CNC</sys:String>
+    <sys:String x:Key="Ui_PCB_from_Gerber_c1354461">PCB CAM…</sys:String>
     <sys:String x:Key="Ui_PREVIEW_as_seen_on_the_CNC_red_nets_that_wil_858f845e">PREVIEW (as seen on the CNC; red × = nets that will remain connected)</sys:String>
     <sys:String x:Key="Ui_Passes_76386748">Passes</sys:String>
     <sys:String x:Key="Ui_Place_a_hole_near_each_corner_where_both_sid_2aacde4a">Place a hole near each corner, where both sides are free of copper.</sys:String>
@@ -127,4 +127,5 @@
     <sys:String x:Key="Ui_SaveLanguage">Save for next launch</sys:String>
     <sys:String x:Key="Ui_SpindleOff">SPINDLE: OFF</sys:String>
     <sys:String x:Key="Ui_SpindleOn">SPINDLE: ON ⟳</sys:String>
+    <sys:String x:Key="Ui_Open_KiCad_PCB">Open KiCad PCB…</sys:String>
 </ResourceDictionary>
