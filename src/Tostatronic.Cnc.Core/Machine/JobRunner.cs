@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Diagnostics;
 using Tostatronic.Cnc.Core.GCode;
 using Tostatronic.Cnc.Core.Leveling;
@@ -110,7 +111,7 @@ public sealed class JobRunner : IJobInfo
         try
         {
             if (_lev != null)
-                _m.RaiseLog($"Calibración de altura aplicada al trabajo ({_lev.PointCount} puntos).");
+                _m.RaiseLog((DiagnosticLanguage.English ? $"Height calibration applied to job ({_lev.PointCount} points)." : $"Calibración de altura aplicada al trabajo ({_lev.PointCount} puntos)."));
             if (_m.Settings.AutoSpindle)
             {
                 _m.SetSpindleFlag(true);
@@ -144,7 +145,7 @@ public sealed class JobRunner : IJobInfo
             await SendSpindlePacketAsync(estop).ConfigureAwait(false);
             IsFinished = true;
             _m.SetStatus(MachineStatus.Terminado);
-            _m.RaiseLog("Trabajo terminado.");
+            _m.RaiseLog(DiagnosticLanguage.Text("Trabajo terminado.", "Job finished."));
         }
         catch (OperationCanceledException)
         {
@@ -156,7 +157,7 @@ public sealed class JobRunner : IJobInfo
         {
             _elapsed.Stop();
             _m.SetStatus(MachineStatus.Detenido);
-            _m.RaiseWarning("Error en el trabajo: " + ex.Message);
+            _m.RaiseWarning(DiagnosticLanguage.Text("Error en el trabajo: ", "Job error: ") + ex.Message);
         }
         finally
         {
@@ -224,7 +225,7 @@ public sealed class JobRunner : IJobInfo
                 double seconds = line.P ?? 0;
                 if (seconds > 0)
                 {
-                    _m.RaiseLog($"Pausa G4 de {seconds:F1} s.");
+                    _m.RaiseLog((DiagnosticLanguage.English ? $"G4 dwell of {seconds:F1} s." : $"Pausa G4 de {seconds:F1} s."));
                     await Task.Delay(TimeSpan.FromSeconds(seconds), estop).ConfigureAwait(false);
                 }
                 break;
@@ -246,8 +247,8 @@ public sealed class JobRunner : IJobInfo
             {
                 await FlushAsync(estop).ConfigureAwait(false);
                 string msg = _lastCommand == "M06"
-                    ? "Cambia la herramienta y presiona INICIO para continuar."
-                    : "Paro del programa (M0). Presiona INICIO para continuar.";
+                    ? DiagnosticLanguage.Text("Cambia la herramienta y presiona INICIO para continuar.", "Change the tool and press START to continue.")
+                    : DiagnosticLanguage.Text("Paro del programa (M0). Presiona INICIO para continuar.", "Program stop (M0). Press START to continue.");
                 await PausePointAsync(estop, toolMessage: msg).ConfigureAwait(false);
                 break;
             }
@@ -256,14 +257,14 @@ public sealed class JobRunner : IJobInfo
             case "M47":
                 await FlushAsync(estop).ConfigureAwait(false);
                 _stream.Rewind();
-                _m.RaiseLog("M47: el programa vuelve a empezar.");
+                _m.RaiseLog(DiagnosticLanguage.Text("M47: el programa vuelve a empezar.", "M47: the program restarts."));
                 break;
             case "M02":
             case "M30":
                 return false;
             default:
                 if (line.Command.Length > 0)
-                    _m.RaiseLog($"Código no soportado, se ignora: {line.Command} (línea {line.SourceIndex + 1}).");
+                    _m.RaiseLog((DiagnosticLanguage.English ? $"Unsupported command ignored: {line.Command} (line {line.SourceIndex + 1})." : $"Código no soportado, se ignora: {line.Command} (línea {line.SourceIndex + 1})."));
                 break;
         }
 
@@ -314,7 +315,7 @@ public sealed class JobRunner : IJobInfo
             catch (MachineTimeoutException)
             {
                 DropBuffer();
-                _m.RaiseWarning("La máquina no envió la señal; el trabajo queda en pausa. Revisa la conexión y reanuda.");
+                _m.RaiseWarning(DiagnosticLanguage.Text("La máquina no envió la señal; el trabajo queda en pausa. Revisa la conexión y reanuda.", "The machine did not send a signal; the job remains paused. Check the connection and resume."));
                 _gen = NominalFromMachine(_m.Position);
                 await PausePointAsync(estop, flush: false).ConfigureAwait(false);
             }
@@ -380,9 +381,9 @@ public sealed class JobRunner : IJobInfo
             DropBuffer();
         }
         if (reply.Kind == MachineNotification.Released)
-            throw new JobInterruptedException("Máquina liberada con el botón físico; trabajo detenido.");
+            throw new JobInterruptedException(DiagnosticLanguage.Text("Máquina liberada con el botón físico; trabajo detenido.", "Machine released by the physical button; job stopped."));
         if (reply.Kind == MachineNotification.SpindleOverload)
-            throw new JobInterruptedException("Husillo sobrecargado; trabajo detenido.");
+            throw new JobInterruptedException(DiagnosticLanguage.Text("Husillo sobrecargado; trabajo detenido.", "Spindle overloaded; job stopped."));
     }
 
     private async Task SendSpindlePacketAsync(CancellationToken estop)
@@ -390,9 +391,9 @@ public sealed class JobRunner : IJobInfo
         var cmd = new StepCommand(0, 0, 0, _m.SpindleOn);
         var reply = await _m.SendMoveInternalAsync(PacketEncoder.MoveHeader, new[] { cmd, cmd, cmd }, estop).ConfigureAwait(false);
         if (reply.Kind == MachineNotification.Released)
-            throw new JobInterruptedException("Máquina liberada con el botón físico.");
+            throw new JobInterruptedException(DiagnosticLanguage.Text("Máquina liberada con el botón físico.", "Machine released by the physical button."));
         if (reply.Kind == MachineNotification.SpindleOverload)
-            throw new JobInterruptedException("Husillo sobrecargado.");
+            throw new JobInterruptedException(DiagnosticLanguage.Text("Husillo sobrecargado.", "Spindle overloaded."));
     }
 
     /// <summary>

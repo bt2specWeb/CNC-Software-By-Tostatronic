@@ -224,7 +224,7 @@ public sealed class JobCanvas : FrameworkElement
         if (_model == null || _model.IsEmpty)
         {
             double dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var ft = new FormattedText("Carga un G-code para ver la trayectoria", CultureInfo.CurrentUICulture,
+            var ft = new FormattedText(Ui.Text("Carga un G-code para ver la trayectoria", "Load G-code to view the toolpath"), CultureInfo.CurrentUICulture,
                 FlowDirection.LeftToRight, HintFace, 14, HintBrush, dip);
             dc.DrawText(ft, new Point((w - ft.Width) / 2, (h - ft.Height) / 2));
         }

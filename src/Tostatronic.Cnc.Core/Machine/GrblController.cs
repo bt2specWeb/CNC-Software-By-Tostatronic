@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -160,7 +161,7 @@ public sealed class GrblController : IMachineController
         {
             if (string.IsNullOrWhiteSpace(portName))
             {
-                RaiseWarning("Selecciona un puerto o usa Buscar.");
+                RaiseWarning(DiagnosticLanguage.Text("Selecciona un puerto o usa Buscar.", "Select a port or use Find."));
                 return false;
             }
             serial = new SerialPortLink(portName, Settings.GrblBaudRate);
@@ -172,14 +173,14 @@ public sealed class GrblController : IMachineController
             link = new GrblLink(serial) { TimeoutMs = ResponseTimeoutMs };
             link.Traffic += OnTraffic;
             serial.Open();
-            RaiseLog($"Abriendo {serial.Name} a {(SimulationMode ? 115200 : Settings.GrblBaudRate)} baudios; esperando a GRBL…");
+            RaiseLog((DiagnosticLanguage.English ? $"Opening {serial.Name} at {(SimulationMode ? 115200 : Settings.GrblBaudRate)} baud; waiting for GRBL…" : $"Abriendo {serial.Name} a {(SimulationMode ? 115200 : Settings.GrblBaudRate)} baudios; esperando a GRBL…"));
             string? welcome = await link.HandshakeAsync(SimulationMode ? 1500 : 2500).ConfigureAwait(false);
             if (welcome == null)
             {
                 link.Dispose();
                 serial.Dispose();
                 Simulator = null;
-                RaiseWarning($"No hay un GRBL en {serial.Name} (no respondió). Revisa el puerto y los baudios ({Settings.GrblBaudRate}).");
+                RaiseWarning((DiagnosticLanguage.English ? $"No GRBL detected on {serial.Name} (no response). Check the port and baud rate ({Settings.GrblBaudRate})." : $"No hay un GRBL en {serial.Name} (no respondió). Revisa el puerto y los baudios ({Settings.GrblBaudRate})."));
                 return false;
             }
 
@@ -197,10 +198,10 @@ public sealed class GrblController : IMachineController
             link.SetPolling(200);
 
             FirmwareVersion = welcome.Length > 0 ? welcome.Split('[')[0].Trim() : "GRBL";
-            RaiseLog($"Conectado a {serial.Name}: {FirmwareVersion}.");
+            RaiseLog((DiagnosticLanguage.English ? $"Connected to {serial.Name}: {FirmwareVersion}." : $"Conectado a {serial.Name}: {FirmwareVersion}."));
             if (welcome.Length > 0 && !welcome.Contains("1.1", StringComparison.Ordinal))
-                RaiseWarning($"Esta aplicación está hecha para GRBL 1.1 y la máquina reporta \"{FirmwareVersion}\"; " +
-                             "el jog y los porcentajes de velocidad pueden no funcionar.");
+                RaiseWarning((DiagnosticLanguage.English ? $"This application is designed for GRBL 1.1 and the machine reports \"{FirmwareVersion}\"; " : $"Esta aplicación está hecha para GRBL 1.1 y la máquina reporta \"{FirmwareVersion}\"; ") +
+                             DiagnosticLanguage.Text("el jog y los porcentajes de velocidad pueden no funcionar.", "jogging and speed overrides may not work."));
 
             await link.SendLineAsync("$$", _estopCts.Token).ConfigureAwait(false);
             ReviewSettings();
@@ -210,7 +211,7 @@ public sealed class GrblController : IMachineController
             if (st.State == GrblState.Alarm)
             {
                 SetStatus(MachineStatus.Alarma);
-                RaiseWarning("GRBL arrancó bloqueado (alarma). Pulsa DESBLOQUEAR, o haz homing escribiendo $H en la consola.");
+                RaiseWarning(DiagnosticLanguage.Text("GRBL arrancó bloqueado (alarma). Pulsa DESBLOQUEAR, o haz homing escribiendo $H en la consola.", "GRBL started locked (alarm). Click UNLOCK or home by entering $H in the console."));
             }
             else
             {
@@ -230,8 +231,8 @@ public sealed class GrblController : IMachineController
             serial.Dispose();
             SetStatus(MachineStatus.SinConexion);
             RaiseWarning(ex is MachineTimeoutException
-                ? $"GRBL dejó de responder en {serial.Name} durante la conexión."
-                : $"No se pudo abrir {serial.Name}: {ex.Message}");
+                ? (DiagnosticLanguage.English ? $"GRBL stopped responding on {serial.Name} while connecting." : $"GRBL dejó de responder en {serial.Name} durante la conexión.")
+                : (DiagnosticLanguage.English ? $"Could not open {serial.Name}: {ex.Message}" : $"No se pudo abrir {serial.Name}: {ex.Message}"));
             return false;
         }
     }
@@ -242,13 +243,13 @@ public sealed class GrblController : IMachineController
         if (_grblSettings.TryGetValue(13, out double inches) && inches != 0)
         {
             _link.ReportInches = true;
-            RaiseLog("GRBL reporta en pulgadas ($13=1); las posiciones se convierten a mm.");
+            RaiseLog(DiagnosticLanguage.Text("GRBL reporta en pulgadas ($13=1); las posiciones se convierten a mm.", "GRBL reports in inches ($13=1); positions are converted to mm."));
         }
         if (_grblSettings.TryGetValue(32, out double laser) && laser != 0)
-            RaiseWarning("GRBL está en modo láser ($32=1). Para fresar pon $32=0 desde la consola.");
+            RaiseWarning(DiagnosticLanguage.Text("GRBL está en modo láser ($32=1). Para fresar pon $32=0 desde la consola.", "GRBL is in laser mode ($32=1). For milling, set $32=0 in the console."));
         if (_grblSettings.TryGetValue(130, out double tx) && _grblSettings.TryGetValue(131, out double ty))
-            RaiseLog($"Recorrido configurado en GRBL: X {tx:F0} mm, Y {ty:F0} mm ($130/$131). " +
-                     $"Husillo máximo {DefaultSpindleRpm:F0} RPM ($30).");
+            RaiseLog((DiagnosticLanguage.English ? $"Travel configured in GRBL: X {tx:F0} mm, Y {ty:F0} mm ($130/$131)." : $"Recorrido configurado en GRBL: X {tx:F0} mm, Y {ty:F0} mm ($130/$131). ") +
+                     (DiagnosticLanguage.English ? $"Maximum spindle speed {DefaultSpindleRpm:F0} RPM ($30)." : $"Husillo máximo {DefaultSpindleRpm:F0} RPM ($30)."));
     }
 
     public async Task<string?> SearchPortsAsync()
@@ -256,12 +257,12 @@ public sealed class GrblController : IMachineController
         var ports = SerialPortLink.GetPortNames();
         if (ports.Length == 0)
         {
-            RaiseLog("No hay puertos seriales en el sistema.");
+            RaiseLog(DiagnosticLanguage.Text("No hay puertos seriales en el sistema.", "No serial ports found on the system."));
             return null;
         }
         foreach (var name in ports)
         {
-            RaiseLog($"Probando puerto {name} (GRBL, {Settings.GrblBaudRate} baudios)…");
+            RaiseLog((DiagnosticLanguage.English ? $"Testing port {name} (GRBL, {Settings.GrblBaudRate} baud)…" : $"Probando puerto {name} (GRBL, {Settings.GrblBaudRate} baudios)…"));
             ISerialLink? serial = null;
             GrblLink? link = null;
             try
@@ -272,7 +273,7 @@ public sealed class GrblController : IMachineController
                 string? welcome = await link.HandshakeAsync().ConfigureAwait(false);
                 if (welcome != null)
                 {
-                    RaiseLog($"GRBL encontrado en {name}{(welcome.Length > 0 ? ": " + welcome.Split('[')[0].Trim() : "")}.");
+                    RaiseLog((DiagnosticLanguage.English ? $"GRBL found on {name}{(welcome.Length > 0 ? ": " + welcome.Split('[')[0].Trim() : "")}." : $"GRBL encontrado en {name}{(welcome.Length > 0 ? ": " + welcome.Split('[')[0].Trim() : "")}."));
                     return name;
                 }
             }
@@ -286,7 +287,7 @@ public sealed class GrblController : IMachineController
                 serial?.Dispose();
             }
         }
-        RaiseLog("No se encontró un GRBL en ningún puerto.");
+        RaiseLog(DiagnosticLanguage.Text("No se encontró un GRBL en ningún puerto.", "No GRBL controller was found on any port."));
         return null;
     }
 
@@ -362,8 +363,8 @@ public sealed class GrblController : IMachineController
     {
         _grblState = GrblState.Alarm;
         SetSpindleFlag(false);
-        RaiseWarning($"ALARMA {code} de GRBL: {GrblMessages.Alarm(code)}. Pulsa DESBLOQUEAR para seguir " +
-                     "(y vuelve a fijar los ceros si la posición se perdió).");
+        RaiseWarning((DiagnosticLanguage.English ? $"GRBL ALARM {code}: {GrblMessages.Alarm(code)}. Click UNLOCK to continue " : $"ALARMA {code} de GRBL: {GrblMessages.Alarm(code)}. Pulsa DESBLOQUEAR para seguir ") +
+                     DiagnosticLanguage.Text("(y vuelve a fijar los ceros si la posición se perdió).", "(and reset the work zeros if position was lost)."));
         if (Status is MachineStatus.Inactivo or MachineStatus.Detenido or MachineStatus.Terminado)
             SetStatus(MachineStatus.Alarma);
     }
@@ -377,7 +378,7 @@ public sealed class GrblController : IMachineController
         if (_expectReset)
             _expectReset = false;
         else if (IsConnected)
-            RaiseWarning("GRBL se reinició por su cuenta (botón de reset o falla de alimentación); revisa los ceros.");
+            RaiseWarning(DiagnosticLanguage.Text("GRBL se reinició por su cuenta (botón de reset o falla de alimentación); revisa los ceros.", "GRBL reset unexpectedly (reset button or power failure); check the work zeros."));
         ApplyOverrides(force: true);
     }
 
@@ -413,7 +414,7 @@ public sealed class GrblController : IMachineController
 
     internal Task SendAsync(string line, CancellationToken ct, bool watchdog = true)
     {
-        var link = _link ?? throw new InvalidOperationException("Sin conexión.");
+        var link = _link ?? throw new InvalidOperationException(DiagnosticLanguage.Text("Sin conexión.", "Not connected."));
         return link.SendLineAsync(line, ct, watchdog);
     }
 
@@ -423,7 +424,7 @@ public sealed class GrblController : IMachineController
     /// <summary>Espera a que GRBL quede en reposo (dos reportes seguidos en Idle). Para jogs.</summary>
     internal async Task WaitIdleAsync(CancellationToken ct)
     {
-        var link = _link ?? throw new InvalidOperationException("Sin conexión.");
+        var link = _link ?? throw new InvalidOperationException(DiagnosticLanguage.Text("Sin conexión.", "Not connected."));
         int idle = 0;
         while (idle < 2)
         {
@@ -437,7 +438,7 @@ public sealed class GrblController : IMachineController
     /// <summary>Estado de GRBL recién consultado (actualiza la posición de trabajo).</summary>
     internal async Task<GrblStatus> FreshStatusAsync(CancellationToken ct)
     {
-        var link = _link ?? throw new InvalidOperationException("Sin conexión.");
+        var link = _link ?? throw new InvalidOperationException(DiagnosticLanguage.Text("Sin conexión.", "Not connected."));
         var st = await link.QueryStatusAsync(ct).ConfigureAwait(false);
         st = await link.QueryStatusAsync(ct).ConfigureAwait(false); // el segundo ya trae el WCO vigente
         OnStatus(st);
@@ -453,7 +454,7 @@ public sealed class GrblController : IMachineController
         if (!IsConnected) return false;
         if (!TryAcquireActivity())
         {
-            RaiseWarning("Hay otra operación en curso.");
+            RaiseWarning(DiagnosticLanguage.Text("Hay otra operación en curso.", "Another operation is in progress."));
             return false;
         }
         var prev = Status;
@@ -464,10 +465,10 @@ public sealed class GrblController : IMachineController
             return true;
         }
         catch (OperationCanceledException) { }
-        catch (MachineTimeoutException) { RaiseWarning($"GRBL dejó de responder ({what}). Revisa el cable USB."); }
+        catch (MachineTimeoutException) { RaiseWarning((DiagnosticLanguage.English ? $"GRBL stopped responding ({what}). Check the USB cable." : $"GRBL dejó de responder ({what}). Revisa el cable USB.")); }
         catch (GrblErrorException ex) { RaiseWarning(ex.Message); }
-        catch (GrblAlarmException ex) { if (ex.Code == 0) RaiseWarning("GRBL está en alarma: pulsa DESBLOQUEAR."); }
-        catch (GrblResetException) { RaiseWarning($"GRBL se reinició ({what})."); }
+        catch (GrblAlarmException ex) { if (ex.Code == 0) RaiseWarning(DiagnosticLanguage.Text("GRBL está en alarma: pulsa DESBLOQUEAR.", "GRBL is in alarm: click UNLOCK.")); }
+        catch (GrblResetException) { RaiseWarning((DiagnosticLanguage.English ? $"GRBL reset ({what})." : $"GRBL se reinició ({what}).")); }
         catch (ProbeAbortException ex) { RaiseWarning(ex.Message); }
         catch (Exception ex) { RaiseWarning($"Error ({what}): {ex.Message}"); }
         finally
@@ -487,7 +488,7 @@ public sealed class GrblController : IMachineController
         if (Status is MachineStatus.Ejecutando or MachineStatus.Pausado or MachineStatus.Regresando
             or MachineStatus.Calibrando)
         {
-            if (warn) RaiseWarning("Hay un trabajo en curso; detenlo antes (en pausa GRBL no acepta movimientos manuales).");
+            if (warn) RaiseWarning(DiagnosticLanguage.Text("Hay un trabajo en curso; detenlo antes (en pausa GRBL no acepta movimientos manuales).", "A job is running; stop it first (GRBL does not accept manual movement while paused)."));
             return true;
         }
         return false;
@@ -496,7 +497,7 @@ public sealed class GrblController : IMachineController
     private bool Locked()
     {
         if (_grblState != GrblState.Alarm) return false;
-        RaiseWarning("GRBL está bloqueado por una alarma: pulsa DESBLOQUEAR.");
+        RaiseWarning(DiagnosticLanguage.Text("GRBL está bloqueado por una alarma: pulsa DESBLOQUEAR.", "GRBL is locked by an alarm: click UNLOCK."));
         return true;
     }
 
@@ -510,9 +511,9 @@ public sealed class GrblController : IMachineController
                 await SendAsync("$X", ct).ConfigureAwait(false);
                 await SendAsync("G21 G90 G94 G17", ct).ConfigureAwait(false);
                 await FreshStatusAsync(ct).ConfigureAwait(false);
-            }, "desbloqueo").ConfigureAwait(false))
+            }, DiagnosticLanguage.Text("desbloqueo", "unlock")).ConfigureAwait(false))
         {
-            RaiseLog("GRBL desbloqueado. Si hubo un choque o un reinicio en movimiento, vuelve a fijar los ceros.");
+            RaiseLog(DiagnosticLanguage.Text("GRBL desbloqueado. Si hubo un choque o un reinicio en movimiento, vuelve a fijar los ceros.", "GRBL unlocked. If a crash or reset occurred during movement, set the work zeros again."));
             if (Status == MachineStatus.Alarma) SetStatus(MachineStatus.Inactivo);
         }
     }
@@ -528,7 +529,7 @@ public sealed class GrblController : IMachineController
                 await SendAsync(command, ct, watchdog: false).ConfigureAwait(false);
                 if (command.StartsWith("$") && command.Contains('='))
                     await SendAsync("$$", ct).ConfigureAwait(false); // releer los ajustes cambiados
-            }, "comando de consola").ConfigureAwait(false))
+            }, DiagnosticLanguage.Text("comando de consola", "console command")).ConfigureAwait(false))
         {
             if (command.StartsWith("$") && command.Contains('=')) ReviewSettings();
         }
@@ -536,9 +537,9 @@ public sealed class GrblController : IMachineController
 
     // ---- ceros ----
 
-    public void ZeroAxis(Axis axis) => _ = ZeroAsync(axis.ToString() + "0", $"Cero de trabajo {axis} fijado.");
+    public void ZeroAxis(Axis axis) => _ = ZeroAsync(axis.ToString() + "0", (DiagnosticLanguage.English ? $"Work zero for {axis} set." : $"Cero de trabajo {axis} fijado."));
 
-    public void ZeroAll() => _ = ZeroAsync("X0 Y0 Z0", "Cero de trabajo X Y Z fijado.");
+    public void ZeroAll() => _ = ZeroAsync("X0 Y0 Z0", DiagnosticLanguage.Text("Cero de trabajo X Y Z fijado.", "X Y Z work zeros set."));
 
     private async Task ZeroAsync(string axes, string done)
     {
@@ -548,7 +549,7 @@ public sealed class GrblController : IMachineController
                 // P0 = el sistema de coordenadas activo (G54 de fábrica); queda guardado en GRBL
                 await SendAsync("G10 L20 P0 " + axes, ct).ConfigureAwait(false);
                 await FreshStatusAsync(ct).ConfigureAwait(false);
-            }, "fijar cero").ConfigureAwait(false))
+            }, DiagnosticLanguage.Text("fijar cero", "set zero")).ConfigureAwait(false))
             RaiseLog(done);
     }
 
@@ -559,14 +560,14 @@ public sealed class GrblController : IMachineController
         if (!IsConnected) return;
         if (BusyWithJob(warn: false))
         {
-            RaiseWarning("Con un trabajo en curso el husillo lo maneja el G-code; usa PARADA para apagarlo.");
+            RaiseWarning(DiagnosticLanguage.Text("Con un trabajo en curso el husillo lo maneja el G-code; usa PARADA para apagarlo.", "During a job, the G-code controls the spindle; use STOP to switch it off."));
             return;
         }
         if (Locked()) return;
-        if (await RunAsync(Status, ct => SendAsync(on ? $"M3 S{N(DefaultSpindleRpm)}" : "M5", ct), "husillo").ConfigureAwait(false))
+        if (await RunAsync(Status, ct => SendAsync(on ? $"M3 S{N(DefaultSpindleRpm)}" : "M5", ct), DiagnosticLanguage.Text("husillo", "spindle")).ConfigureAwait(false))
         {
             SetSpindleFlag(on);
-            RaiseLog(on ? $"Husillo encendido (S{N(DefaultSpindleRpm)})." : "Husillo apagado.");
+            RaiseLog(on ? (DiagnosticLanguage.English ? $"Spindle on (S{N(DefaultSpindleRpm)})." : $"Husillo encendido (S{N(DefaultSpindleRpm)}).") : DiagnosticLanguage.Text("Husillo apagado.", "Spindle off."));
         }
     }
 
@@ -696,9 +697,9 @@ public sealed class GrblController : IMachineController
                 await JogToAsync(null, null, tz, ct).ConfigureAwait(false);
             }
             await FreshStatusAsync(ct).ConfigureAwait(false);
-        }, "ir a posición").ConfigureAwait(false);
+        }, DiagnosticLanguage.Text("ir a posición", "go to position")).ConfigureAwait(false);
         if (ok)
-            RaiseLog($"En X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm.");
+            RaiseLog((DiagnosticLanguage.English ? $"At X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm." : $"En X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm."));
     }
 
     // ---- GO ZERO ----
@@ -715,8 +716,8 @@ public sealed class GrblController : IMachineController
             await JogToAsync(0, 0, null, ct).ConfigureAwait(false);
             await JogToAsync(null, null, 0, ct).ConfigureAwait(false);
             await FreshStatusAsync(ct).ConfigureAwait(false);
-        }, "ir a cero").ConfigureAwait(false);
-        if (ok) RaiseLog("En el cero de trabajo.");
+        }, DiagnosticLanguage.Text("ir a cero", "go to zero")).ConfigureAwait(false);
+        if (ok) RaiseLog(DiagnosticLanguage.Text("En el cero de trabajo.", "At work zero."));
     }
 
     // ---- trabajos ----
@@ -729,12 +730,12 @@ public sealed class GrblController : IMachineController
         ApplyLeveling = false;
         _calibMap = null;
         if (Leveling != null)
-            RaiseLog($"Mapa de alturas guardado encontrado ({Leveling.OffsetCount} puntos). " +
-                     "Marca \"Aplicar al trabajo\" SOLO si la placa y los ceros son los mismos; si no, recalibra.");
+            RaiseLog((DiagnosticLanguage.English ? $"Saved height map found ({Leveling.OffsetCount} points). " : $"Mapa de alturas guardado encontrado ({Leveling.OffsetCount} puntos). ") +
+                     DiagnosticLanguage.Text("Marca \"Aplicar al trabajo\" SOLO si la placa y los ceros son los mismos; si no, recalibra.", "Check \"Apply to job\" ONLY if the board and work zeros are unchanged; otherwise recalibrate."));
         Job?.Discard();
         Job = new GrblJob(this, program);
-        RaiseLog($"Cargado {program.Name}: {program.RawLines.Count} líneas, " +
-                 $"X {program.MinX:F2}..{program.MaxX:F2} mm, Y {program.MinY:F2}..{program.MaxY:F2} mm, Z mín {program.MinZ:F2} mm.");
+        RaiseLog((DiagnosticLanguage.English ? $"Loaded {program.Name}: {program.RawLines.Count} lines, " : $"Cargado {program.Name}: {program.RawLines.Count} líneas, ") +
+                 (DiagnosticLanguage.English ? $"X {program.MinX:F2}..{program.MaxX:F2} mm, Y {program.MinY:F2}..{program.MaxY:F2} mm, Z min {program.MinZ:F2} mm." : $"X {program.MinX:F2}..{program.MaxX:F2} mm, Y {program.MinY:F2}..{program.MaxY:F2} mm, Z mín {program.MinZ:F2} mm."));
         Changed?.Invoke();
     }
 
@@ -742,7 +743,7 @@ public sealed class GrblController : IMachineController
     {
         if (Job is { IsRunning: true })
         {
-            RaiseWarning("Detén el trabajo antes de cerrar el archivo.");
+            RaiseWarning(DiagnosticLanguage.Text("Detén el trabajo antes de cerrar el archivo.", "Stop the job before closing the file."));
             return;
         }
         Job?.Discard();
@@ -762,7 +763,7 @@ public sealed class GrblController : IMachineController
             RewindJob();
         if (!Job!.IsStarted)
         {
-            if (!TryAcquireActivity()) { RaiseWarning("Hay otra operación en curso."); return; }
+            if (!TryAcquireActivity()) { RaiseWarning(DiagnosticLanguage.Text("Hay otra operación en curso.", "Another operation is in progress.")); return; }
             Job.Start();
         }
         else
@@ -780,14 +781,14 @@ public sealed class GrblController : IMachineController
         if (Job == null || Program == null) return;
         if (Job.IsRunning)
         {
-            RaiseWarning("Detén el trabajo antes de reiniciarlo.");
+            RaiseWarning(DiagnosticLanguage.Text("Detén el trabajo antes de reiniciarlo.", "Stop the job before resetting it."));
             return;
         }
         Job.Discard();
         Job = new GrblJob(this, Program);
         if (IsConnected && Status is MachineStatus.Detenido or MachineStatus.Terminado or MachineStatus.Pausado)
             SetStatus(RestStatus);
-        RaiseLog("Trabajo reiniciado al principio.");
+        RaiseLog(DiagnosticLanguage.Text("Trabajo reiniciado al principio.", "Job reset to the beginning."));
         Changed?.Invoke();
     }
 
@@ -827,15 +828,15 @@ public sealed class GrblController : IMachineController
     /// </summary>
     public async Task AutoLevelAsync()
     {
-        if (!IsConnected) { RaiseWarning("Conecta la máquina antes de calibrar."); return; }
+        if (!IsConnected) { RaiseWarning(DiagnosticLanguage.Text("Conecta la máquina antes de calibrar.", "Connect the machine before calibrating.")); return; }
         if (Program == null)
         {
-            RaiseWarning("Carga un G-code antes de calibrar: los puntos se sondean sobre sus trayectorias de corte.");
+            RaiseWarning(DiagnosticLanguage.Text("Carga un G-code antes de calibrar: los puntos se sondean sobre sus trayectorias de corte.", "Load G-code before calibrating: points are probed along the cutting paths."));
             return;
         }
         if (Job is { IsStarted: true, IsFinished: false, IsDead: false })
         {
-            RaiseWarning("Detén y reinicia el trabajo antes de calibrar.");
+            RaiseWarning(DiagnosticLanguage.Text("Detén y reinicia el trabajo antes de calibrar.", "Stop and reset the job before calibrating."));
             return;
         }
         if (Locked()) return;
@@ -844,7 +845,7 @@ public sealed class GrblController : IMachineController
         var map = ProbePointPlanner.Build(program, Settings);
         if (map.ProbePoints.Count == 0)
         {
-            RaiseWarning("El programa no tiene movimientos de corte: no hay puntos que sondear.");
+            RaiseWarning(DiagnosticLanguage.Text("El programa no tiene movimientos de corte: no hay puntos que sondear.", "The program contains no cutting movements: there are no points to probe."));
             return;
         }
 
@@ -857,8 +858,8 @@ public sealed class GrblController : IMachineController
             _calibMap = map;
             _calibDone = 0;
             Changed?.Invoke();
-            RaiseLog($"Calibración de altura: {map.ProbePoints.Count} puntos, raster {map.RasterMm:F1} mm. " +
-                     "La máquina sondeará sobre las trayectorias de corte (pinza de la sonda al cobre).");
+            RaiseLog((DiagnosticLanguage.English ? $"Height calibration: {map.ProbePoints.Count} points, spacing {map.RasterMm:F1} mm. " : $"Calibración de altura: {map.ProbePoints.Count} puntos, raster {map.RasterMm:F1} mm. ") +
+                     DiagnosticLanguage.Text("La máquina sondeará sobre las trayectorias de corte (pinza de la sonda al cobre).", "The machine will probe along the cutting paths (probe clip attached to copper)."));
 
             double feed = Math.Clamp(Settings.GrblProbeFeedMmMin, 5, 500);
             double fast = Math.Min(feed * 4, 250);
@@ -880,7 +881,7 @@ public sealed class GrblController : IMachineController
             // Z0 de trabajo exactamente en el punto de contacto
             await SendAsync($"G53 G0 Z{N3(z0)}", ct).ConfigureAwait(false);
             await SendAsync("G10 L20 P0 Z0", ct).ConfigureAwait(false);
-            RaiseLog("Referencia tomada en X0 Y0; Z0 ajustado al contacto.");
+            RaiseLog(DiagnosticLanguage.Text("Referencia tomada en X0 Y0; Z0 ajustado al contacto.", "Reference measured at X0 Y0; Z0 set at contact."));
 
             // 4) sondear cada punto en el orden del recorrido
             double lastZ = z0, lastX = 0, lastY = 0;
@@ -910,28 +911,28 @@ public sealed class GrblController : IMachineController
             await SyncAsync(ct).ConfigureAwait(false);
             await FreshStatusAsync(ct).ConfigureAwait(false);
             complete = true;
-        }, "calibración").ConfigureAwait(false);
+        }, DiagnosticLanguage.Text("calibración", "calibration")).ConfigureAwait(false);
 
         _calibMap = null;
         if (ok && complete)
         {
             Leveling = map;
             ApplyLeveling = true;
-            RaiseLog($"Calibración completa: {done} puntos; superficie entre {map.MinOffsetMm:+0.000;-0.000} y " +
-                     $"{map.MaxOffsetMm:+0.000;-0.000} mm respecto a X0 Y0. Se aplicará al trabajo.");
+            RaiseLog((DiagnosticLanguage.English ? $"Calibration complete: {done} points; surface between {map.MinOffsetMm:+0.000;-0.000} and " : $"Calibración completa: {done} puntos; superficie entre {map.MinOffsetMm:+0.000;-0.000} y ") +
+                     (DiagnosticLanguage.English ? $"{map.MaxOffsetMm:+0.000;-0.000} mm relative to X0 Y0. Applied to the job." : $"{map.MaxOffsetMm:+0.000;-0.000} mm respecto a X0 Y0. Se aplicará al trabajo."));
             if (!string.IsNullOrEmpty(program.FilePath))
             {
                 try
                 {
                     LevelingMapFile.Save(map, LevelingMapFile.PathFor(program.FilePath));
-                    RaiseLog($"Mapa guardado en {Path.GetFileName(LevelingMapFile.PathFor(program.FilePath))}.");
+                    RaiseLog((DiagnosticLanguage.English ? $"Map saved to {Path.GetFileName(LevelingMapFile.PathFor(program.FilePath))}." : $"Mapa guardado en {Path.GetFileName(LevelingMapFile.PathFor(program.FilePath))}."));
                 }
-                catch (Exception ex) { RaiseLog("No se pudo guardar el mapa: " + ex.Message); }
+                catch (Exception ex) { RaiseLog(DiagnosticLanguage.Text("No se pudo guardar el mapa: ", "Could not save the map: ") + ex.Message); }
             }
         }
         else
         {
-            RaiseWarning("Calibración cancelada; no se aplicará ningún mapa de alturas.");
+            RaiseWarning(DiagnosticLanguage.Text("Calibración cancelada; no se aplicará ningún mapa de alturas.", "Calibration cancelled; no height map will be applied."));
             // dejar a GRBL en coordenadas absolutas pase lo que pase
             try
             {
@@ -951,7 +952,7 @@ public sealed class GrblController : IMachineController
     /// </summary>
     private async Task<double> ProbeDownAsync(double maxDownMm, double feed, string donde, CancellationToken ct)
     {
-        var link = _link ?? throw new InvalidOperationException("Sin conexión.");
+        var link = _link ?? throw new InvalidOperationException(DiagnosticLanguage.Text("Sin conexión.", "Not connected."));
         link.LastProbe = null;
         try
         {
@@ -959,16 +960,16 @@ public sealed class GrblController : IMachineController
         }
         catch (GrblAlarmException ex) when (ex.Code == 4)
         {
-            throw new ProbeAbortException($"La sonda ya estaba en contacto antes de bajar en {donde}: revisa la pinza y el cable. " +
-                                          "Pulsa DESBLOQUEAR antes de volver a intentar.");
+            throw new ProbeAbortException((DiagnosticLanguage.English ? $"The probe was already in contact before descending at {donde}: check the clip and cable. " : $"La sonda ya estaba en contacto antes de bajar en {donde}: revisa la pinza y el cable. ") +
+                                          DiagnosticLanguage.Text("Pulsa DESBLOQUEAR antes de volver a intentar.", "Click UNLOCK before trying again."));
         }
         await SendAsync("G90", ct).ConfigureAwait(false);
         var prb = link.LastProbe;
         if (prb == null)
-            throw new ProbeAbortException("GRBL no reportó el resultado del sondeo ([PRB]).");
+            throw new ProbeAbortException(DiagnosticLanguage.Text("GRBL no reportó el resultado del sondeo ([PRB]).", "GRBL did not report the probe result ([PRB])."));
         if (!prb.Value.Success)
-            throw new ProbeAbortException($"La sonda no detectó la placa en {donde} (bajó {maxDownMm:F0} mm sin contacto). " +
-                                          "Acerca Z a la superficie y revisa la pinza.");
+            throw new ProbeAbortException((DiagnosticLanguage.English ? $"The probe did not detect the board at {donde} (descended {maxDownMm:F0} mm without contact). " : $"La sonda no detectó la placa en {donde} (bajó {maxDownMm:F0} mm sin contacto). ") +
+                                          DiagnosticLanguage.Text("Acerca Z a la superficie y revisa la pinza.", "Move Z closer to the surface and check the clip."));
         return prb.Value.Z;
     }
 
@@ -976,7 +977,7 @@ public sealed class GrblController : IMachineController
 
     public void EmergencyStop()
     {
-        RaiseWarning("PARO DE EMERGENCIA");
+        RaiseWarning(DiagnosticLanguage.Text("PARO DE EMERGENCIA", "EMERGENCY STOP"));
         StopAllJog();
         var old = _estopCts;
         _estopCts = new CancellationTokenSource();

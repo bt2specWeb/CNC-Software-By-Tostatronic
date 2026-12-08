@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.TwoSided;
 
 /// <summary>Un barreno de calibración: dónde debería estar tras el volteo y dónde se midió.</summary>
@@ -31,7 +32,7 @@ public sealed class TwoSidedCalibration
     {
         _points = nominal.Select(n => new CalibrationPoint { Number = n.Number, NominalX = n.X, NominalY = n.Y }).ToList();
         if (_points.Count < 2)
-            throw new ArgumentException("Hacen falta al menos 2 barrenos de calibración.");
+            throw new ArgumentException(DiagnosticLanguage.Text("Hacen falta al menos 2 barrenos de calibración.", "At least 2 registration holes are required."));
     }
 
     public IReadOnlyList<CalibrationPoint> Points => _points;

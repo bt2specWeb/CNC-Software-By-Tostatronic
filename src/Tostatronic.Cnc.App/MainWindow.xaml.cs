@@ -19,6 +19,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = new MainViewModel();
         DataContext = _vm;
+        LanguageChoice.SelectedIndex = LanguageSettings.English ? 0 : 1;
         _vm.ConsoleScrollRequested += () =>
         {
             if (ConsoleList.Items.Count > 0)
@@ -194,6 +195,25 @@ public partial class MainWindow : Window
     private void OpenRepaso_Click(object sender, RoutedEventArgs e)
     {
         new RepasoWindow(_vm) { Owner = this }.Show();
+    }
+
+    private void SaveLanguage_Click(object sender, RoutedEventArgs e)
+    {
+        // Saving a preference does not restart the app or change a running controller.
+        if (_vm.Machine.IsConnected || LanguageChoice.SelectedIndex < 0) return;
+        try
+        {
+            LanguageSettings.SaveForNextLaunch(LanguageChoice.SelectedIndex == 0);
+            MessageBox.Show(this,
+                Ui.Text("Idioma guardado. Cierra y vuelve a abrir la aplicación para aplicarlo.",
+                        "Language saved. Close and reopen the application to apply it."),
+                "Language / Idioma", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, Ui.Text("No se pudo guardar el idioma: ", "Could not save language: ") + ex.Message,
+                "Language / Idioma", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)

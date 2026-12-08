@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using Tostatronic.Cnc.Core.Protocol;
 
 namespace Tostatronic.Cnc.Core.Motion;
@@ -50,7 +51,7 @@ public sealed class StepPlanner
                 cz = Clamp15((int)(Math.Round(dz / dist * t) - ez));
 
                 if (Math.Abs(cx) > 14 || Math.Abs(cy) > 14 || Math.Abs(cz) > 14)
-                    throw new InvalidOperationException($"Más de 14 pasos por comando ({cx},{cy},{cz}); avance {adv:F2}.");
+                    throw new InvalidOperationException((DiagnosticLanguage.English ? $"More than 14 steps per command ({cx},{cy},{cz}); feed {adv:F2}." : $"Más de 14 pasos por comando ({cx},{cy},{cz}); avance {adv:F2}."));
 
                 if (guard++ < 1000)
                 {

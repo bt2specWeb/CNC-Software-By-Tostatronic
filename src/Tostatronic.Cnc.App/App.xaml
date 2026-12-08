@@ -4,6 +4,10 @@
              xmlns:local="clr-namespace:Tostatronic.Cnc.App"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Localization/Strings.en.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <local:InverseBoolConverter x:Key="Inverse"/>
 
@@ -118,5 +122,6 @@
             <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
             <Setter Property="TextAlignment" Value="Right"/>
         </Style>
+            </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.Protocol;
 
 /// <summary>Respuestas de la máquina (1 byte, salvo el toque de sonda que trae 2 bytes de dato).</summary>
@@ -17,7 +18,7 @@ public readonly record struct MachineReply(MachineNotification Kind, short Probe
 
 public sealed class MachineTimeoutException : Exception
 {
-    public MachineTimeoutException() : base("La máquina no envió la señal (timeout).") { }
+    public MachineTimeoutException() : base(DiagnosticLanguage.Text("La máquina no envió la señal (timeout).", "The machine did not send a signal (timeout).")) { }
 }
 
 /// <summary>

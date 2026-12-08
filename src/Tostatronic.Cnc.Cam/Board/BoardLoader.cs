@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 using System.IO.Compression;
 using Clipper2Lib;
@@ -175,14 +176,14 @@ public static class BoardLoader
 
         if (top == null && bottom == null)
             throw new InvalidDataException(
-                "No se encontró ninguna capa de cobre legible (.GTL/.GBL, \"TopLayer\"/\"BottomLayer\", \"Copper_Signal_Top/Bot\") en los archivos." +
+                DiagnosticLanguage.Text("No se encontró ninguna capa de cobre legible (.GTL/.GBL, \"TopLayer\"/\"BottomLayer\", \"Copper_Signal_Top/Bot\") en los archivos.", "No readable copper layer (.GTL/.GBL, \"TopLayer\"/\"BottomLayer\", \"Copper_Signal_Top/Bot\") found in the files.") +
                 (board.Warnings.Count > 0 ? " " + string.Join(" ", board.Warnings) : ""));
 
         board.CopperTop = top?.Filled;
         board.CopperBottom = bottom?.Filled;
         if (top != null) { board.PadsTop.AddRange(top.Flashes); board.TopHasTraces = top.HasTraces; }
         if (bottom != null) { board.PadsBottom.AddRange(bottom.Flashes); board.BottomHasTraces = bottom.HasTraces; }
-        board.Info.Add($"Archivos de {board.Source}.");
+        board.Info.Add((DiagnosticLanguage.English ? $"Files from {board.Source}." : $"Archivos de {board.Source}."));
 
         // ---- una o dos capas ----
         DescribeLayers(board, top, bottom, topName, bottomName);
@@ -192,16 +193,16 @@ public static class BoardLoader
         {
             int before = board.Drills.Count;
             board.Drills.AddRange(ExcellonParser.Parse(text, board.Warnings));
-            board.Info.Add($"{board.Drills.Count - before} barrenos de {name} (Excellon).");
+            board.Info.Add((DiagnosticLanguage.English ? $"{board.Drills.Count - before} holes from {name} (Excellon)." : $"{board.Drills.Count - before} barrenos de {name} (Excellon)."));
         }
         foreach (var (name, img) in gerberDrills)
         {
             int before = board.Drills.Count;
             board.Drills.AddRange(DrillsFromGerber(img, board.Warnings, name));
-            board.Info.Add($"{board.Drills.Count - before} barrenos de {name} (Gerber de taladro: cada flash es un barreno con el diámetro de su apertura).");
+            board.Info.Add((DiagnosticLanguage.English ? $"{board.Drills.Count - before} holes from {name} (drill Gerber: each flash is a hole with its aperture diameter)." : $"{board.Drills.Count - before} barrenos de {name} (Gerber de taladro: cada flash es un barreno con el diámetro de su apertura)."));
         }
         if (drillTexts.Count == 0 && gerberDrills.Count == 0)
-            board.Warnings.Add("No se encontró archivo de barrenos (Excellon .DRL ni Gerber \"Drill\"): no habrá trabajo de taladrado.");
+            board.Warnings.Add(DiagnosticLanguage.Text("No se encontró archivo de barrenos (Excellon .DRL ni Gerber \"Drill\"): no habrá trabajo de taladrado.", "No drill file found (Excellon .DRL or Gerber \"Drill\"): there will be no drilling job."));
 
         // ---- contorno ----
         if (outline != null)
@@ -217,14 +218,14 @@ public static class BoardLoader
         // ---- límites ----
         Paths64 allCopper = Geo.Union(Concat(board.CopperBottom, board.CopperTop));
         if (allCopper.Count == 0)
-            throw new InvalidDataException("Los archivos no contienen geometría de cobre.");
+            throw new InvalidDataException(DiagnosticLanguage.Text("Los archivos no contienen geometría de cobre.", "The files contain no copper geometry."));
         if (board.Outline.Count > 0)
         {
             var (minX, minY, maxX, maxY) = Geo.BoundsMm(board.Outline);
             board.MinX = minX; board.MinY = minY; board.MaxX = maxX; board.MaxY = maxY;
             var (cx0, cy0, cx1, cy1) = Geo.BoundsMm(allCopper);
             if (cx0 < minX - 0.01 || cy0 < minY - 0.01 || cx1 > maxX + 0.01 || cy1 > maxY + 0.01)
-                board.Warnings.Add("Hay cobre que se sale del contorno de la placa.");
+                board.Warnings.Add(DiagnosticLanguage.Text("Hay cobre que se sale del contorno de la placa.", "Some copper extends outside the board outline."));
         }
         else
         {
@@ -241,9 +242,9 @@ public static class BoardLoader
                 },
             };
             board.Warnings.Add(
-                "No se encontró la capa de contorno (.GKO / Mechanical / Edge_Cuts): se usará el rectángulo del cobre más " +
-                $"{F(m, "0.#")} mm por lado ({F(board.WidthMm, "0.0")} × {F(board.HeightMm, "0.0")} mm). " +
-                "Si la placa real es más grande, exporta la capa de contorno o cambia el margen.");
+                DiagnosticLanguage.Text("No se encontró la capa de contorno (.GKO / Mechanical / Edge_Cuts): se usará el rectángulo del cobre más ", "No outline layer found (.GKO / Mechanical / Edge_Cuts): the copper bounding rectangle will be used plus ") +
+                (DiagnosticLanguage.English ? $"{F(m, "0.#")} mm per side ({F(board.WidthMm, "0.0")} × {F(board.HeightMm, "0.0")} mm). " : $"{F(m, "0.#")} mm por lado ({F(board.WidthMm, "0.0")} × {F(board.HeightMm, "0.0")} mm). ") +
+                DiagnosticLanguage.Text("Si la placa real es más grande, exporta la capa de contorno o cambia el margen.", "If the actual board is larger, export the outline layer or change the margin."));
         }
 
         CheckDrills(board, options);
@@ -263,28 +264,28 @@ public static class BoardLoader
     private static void DescribeLayers(BoardModel board, GerberImage? top, GerberImage? bottom, string? topName, string? bottomName)
     {
         static string Desc(GerberImage img) =>
-            $"{img.Flashes.Count} pads, {img.Segments.Count} trazos, {img.RegionCount} regiones";
-        if (top != null) board.Info.Add($"Cobre superior ({topName}): {Desc(top)}.");
-        if (bottom != null) board.Info.Add($"Cobre inferior ({bottomName}): {Desc(bottom)}.");
+            (DiagnosticLanguage.English ? $"{img.Flashes.Count} pads, {img.Segments.Count} traces, {img.RegionCount} regions" : $"{img.Flashes.Count} pads, {img.Segments.Count} trazos, {img.RegionCount} regiones");
+        if (top != null) board.Info.Add((DiagnosticLanguage.English ? $"Top copper ({topName}): {Desc(top)}." : $"Cobre superior ({topName}): {Desc(top)}."));
+        if (bottom != null) board.Info.Add((DiagnosticLanguage.English ? $"Bottom copper ({bottomName}): {Desc(bottom)}." : $"Cobre inferior ({bottomName}): {Desc(bottom)}."));
 
         if (top != null && bottom != null)
         {
             if (board.TopHasTraces && !board.BottomHasTraces)
-                board.Info.Add("Placa de UNA capa: las pistas están en la cara SUPERIOR; la inferior solo trae los pads de los " +
-                               "componentes pasantes (el CAD los proyecta a ambas caras). Se fresa la cara superior, sin espejo.");
+                board.Info.Add(DiagnosticLanguage.Text("Placa de UNA capa: las pistas están en la cara SUPERIOR; la inferior solo trae los pads de los ", "SINGLE-layer board: traces are on the TOP side; the bottom contains only the pads of ") +
+                               DiagnosticLanguage.Text("componentes pasantes (el CAD los proyecta a ambas caras). Se fresa la cara superior, sin espejo.", "through-hole components (CAD projects them to both sides). Mill the top side, without mirroring."));
             else if (board.BottomHasTraces && !board.TopHasTraces)
-                board.Info.Add("Placa de UNA capa: las pistas están en la cara INFERIOR; la superior solo trae los pads de los " +
-                               "componentes pasantes. Se fresa la cara inferior, en espejo.");
+                board.Info.Add(DiagnosticLanguage.Text("Placa de UNA capa: las pistas están en la cara INFERIOR; la superior solo trae los pads de los ", "SINGLE-layer board: traces are on the BOTTOM side; the top contains only the pads of ") +
+                               DiagnosticLanguage.Text("componentes pasantes. Se fresa la cara inferior, en espejo.", "through-hole components. Mill the bottom side, mirrored."));
             else if (board.TopHasTraces && board.BottomHasTraces)
-                board.Warnings.Add("Placa de DOS capas: las dos caras traen pistas. Hay que fresar las dos y voltear con calibración.");
+                board.Warnings.Add(DiagnosticLanguage.Text("Placa de DOS capas: las dos caras traen pistas. Hay que fresar las dos y voltear con calibración.", "TWO-layer board: both sides have traces. Mill both sides and flip using registration calibration."));
             else
-                board.Warnings.Add("Ninguna cara trae pistas, solo pads.");
+                board.Warnings.Add(DiagnosticLanguage.Text("Ninguna cara trae pistas, solo pads.", "Neither side contains traces, only pads."));
         }
         else
         {
-            var face = top != null ? "superior" : "inferior";
-            board.Info.Add($"Placa de UNA capa: solo vino el cobre {face}" +
-                           (board.TopHasTraces || board.BottomHasTraces ? "." : " (y sin pistas, solo pads)."));
+            var face = top != null ? DiagnosticLanguage.Text("superior", "top") : DiagnosticLanguage.Text("inferior", "bottom");
+            board.Info.Add((DiagnosticLanguage.English ? $"SINGLE-layer board: only {face} copper was supplied" : $"Placa de UNA capa: solo vino el cobre {face}") +
+                           (board.TopHasTraces || board.BottomHasTraces ? "." : DiagnosticLanguage.Text(" (y sin pistas, solo pads).", " (no traces, only pads).")));
         }
     }
 
@@ -301,9 +302,9 @@ public static class BoardLoader
             holes.Add(new DrillHole(f.X, f.Y, d));
         }
         if (nonRound)
-            warnings.Add($"{name}: hay barrenos con apertura no circular; se usa el lado menor como diámetro.");
+            warnings.Add((DiagnosticLanguage.English ? $"{name}: some holes have non-circular apertures; the smaller dimension is used as diameter." : $"{name}: hay barrenos con apertura no circular; se usa el lado menor como diámetro."));
         if (img.Segments.Count > 0)
-            warnings.Add($"{name}: el archivo de taladro trae trazos (ranuras o dibujo): solo se toman los flashes como barrenos.");
+            warnings.Add((DiagnosticLanguage.English ? $"{name}: the drill file contains traces (slots or drawing): only flashes are treated as holes." : $"{name}: el archivo de taladro trae trazos (ranuras o dibujo): solo se toman los flashes como barrenos."));
         return holes;
     }
 
@@ -363,12 +364,12 @@ public static class BoardLoader
         if (board.Stray.Count == 0) return;
 
         var where = string.Join("; ", board.Stray.Take(5).Select(s =>
-            $"{F(s.WidthMm, "0.0")}×{F(s.HeightMm, "0.0")} mm en X{F(s.CenterX, "0.0")} Y{F(s.CenterY, "0.0")} del diseño, " +
-            $"a {F(s.DistanceMm, "0")} mm de la placa"));
+            (DiagnosticLanguage.English ? $"{F(s.WidthMm, "0.0")}×{F(s.HeightMm, "0.0")} mm at design X{F(s.CenterX, "0.0")} Y{F(s.CenterY, "0.0")}, " : $"{F(s.WidthMm, "0.0")}×{F(s.HeightMm, "0.0")} mm en X{F(s.CenterX, "0.0")} Y{F(s.CenterY, "0.0")} del diseño, ") +
+            (DiagnosticLanguage.English ? $"{F(s.DistanceMm, "0")} mm from the board" : $"a {F(s.DistanceMm, "0")} mm de la placa")));
         if (o.DropStrayCopper)
         {
-            board.Warnings.Add($"Cobre suelto FUERA de la placa ({board.Stray.Count}): {where}. Se descartó para que no agrande la placa; " +
-                               "bórralo en el CAD.");
+            board.Warnings.Add((DiagnosticLanguage.English ? $"Stray copper OUTSIDE the board ({board.Stray.Count}): {where}. Discarded to avoid enlarging the board; " : $"Cobre suelto FUERA de la placa ({board.Stray.Count}): {where}. Se descartó para que no agrande la placa; ") +
+                               DiagnosticLanguage.Text("bórralo en el CAD.", "delete it in CAD."));
             var strayBounds = stray.Select(i => bounds[i]).ToList();
             board.CopperTop = board.CopperTop == null ? null : DropInside(board.CopperTop, strayBounds);
             board.CopperBottom = board.CopperBottom == null ? null : DropInside(board.CopperBottom, strayBounds);
@@ -377,8 +378,8 @@ public static class BoardLoader
         }
         else
         {
-            board.Warnings.Add($"Cobre suelto FUERA de la placa ({board.Stray.Count}): {where}. Se conserva (opción), así que la placa " +
-                               "sale más grande de lo que debería.");
+            board.Warnings.Add((DiagnosticLanguage.English ? $"Stray copper OUTSIDE the board ({board.Stray.Count}): {where}. Retained (option), so the board " : $"Cobre suelto FUERA de la placa ({board.Stray.Count}): {where}. Se conserva (opción), así que la placa ") +
+                               DiagnosticLanguage.Text("sale más grande de lo que debería.", "is larger than it should be."));
         }
     }
 
@@ -442,14 +443,14 @@ public static class BoardLoader
             }
         }
         if (outside > 0)
-            board.Warnings.Add($"{outside} barreno(s) caen fuera del cobre de la cara a fresar (¿barreno de montaje sin pad, o capas desalineadas?).");
+            board.Warnings.Add((DiagnosticLanguage.English ? $"{outside} hole(s) fall outside the copper on the side being milled (mounting holes without pads, or misaligned layers?)." : $"{outside} barreno(s) caen fuera del cobre de la cara a fresar (¿barreno de montaje sin pad, o capas desalineadas?)."));
         if (thin.Count > 0)
         {
             double minRing = thin.Min(t => t.Ring);
             var sample = thin.OrderBy(t => t.Ring).First().Hole;
-            board.Warnings.Add($"{thin.Count} pad(s) con anillo de cobre menor a {F(o.MinAnnularRingMm, "0.0#")} mm " +
-                               $"(mínimo {F(minRing, "0.00")} mm, p. ej. barreno de {F(sample.Diameter, "0.00")} en " +
-                               $"X{F(sample.X, "0.0")} Y{F(sample.Y, "0.0")} del diseño): con la broca de 0.8 el pad puede quedar sin cobre.");
+            board.Warnings.Add((DiagnosticLanguage.English ? $"{thin.Count} pad(s) have an annular ring smaller than {F(o.MinAnnularRingMm, "0.0#")} mm " : $"{thin.Count} pad(s) con anillo de cobre menor a {F(o.MinAnnularRingMm, "0.0#")} mm ") +
+                               (DiagnosticLanguage.English ? $"(minimum {F(minRing, "0.00")} mm, e.g. a {F(sample.Diameter, "0.00")} mm hole at " : $"(mínimo {F(minRing, "0.00")} mm, p. ej. barreno de {F(sample.Diameter, "0.00")} en ") +
+                               (DiagnosticLanguage.English ? $"design X{F(sample.X, "0.0")} Y{F(sample.Y, "0.0")}): with a 0.8 mm drill, the pad may lose its copper." : $"X{F(sample.X, "0.0")} Y{F(sample.Y, "0.0")} del diseño): con la broca de 0.8 el pad puede quedar sin cobre."));
         }
     }
 
@@ -469,15 +470,15 @@ public static class BoardLoader
         string text = read();
         if (!LooksLikeGerber(text))
         {
-            board.Warnings.Add($"{file}: NO es un archivo Gerber (es binario o de otro formato; pasa cuando un documento de " +
-                               "CAMtastic u otro programa se guarda con ese nombre). Se ignoró esa capa: hay que volver a exportarla.");
+            board.Warnings.Add((DiagnosticLanguage.English ? $"{file}: NOT a Gerber file (binary or another format; this occurs when a document from " : $"{file}: NO es un archivo Gerber (es binario o de otro formato; pasa cuando un documento de ") +
+                               DiagnosticLanguage.Text("CAMtastic u otro programa se guarda con ese nombre). Se ignoró esa capa: hay que volver a exportarla.", "CAMtastic or another program is saved with that name). The layer was ignored: export it again."));
             return null;
         }
         GerberImage img;
         try { img = GerberParser.Parse(text); }
         catch (Exception ex) when (ex is FormatException or OverflowException or IndexOutOfRangeException or ArgumentException)
         {
-            board.Warnings.Add($"{file}: el Gerber está dañado y no se pudo leer ({ex.Message}). Se ignoró esa capa.");
+            board.Warnings.Add((DiagnosticLanguage.English ? $"{file}: Gerber is damaged and could not be read ({ex.Message}). The layer was ignored." : $"{file}: el Gerber está dañado y no se pudo leer ({ex.Message}). Se ignoró esa capa."));
             return null;
         }
         foreach (var w in img.Warnings)

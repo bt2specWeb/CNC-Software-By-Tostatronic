@@ -32,8 +32,8 @@ public partial class RepasoWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Abrir .nc de aislamiento",
-            Filter = "G-code (*.nc;*.gcode;*.txt)|*.nc;*.gcode;*.txt|Todos (*.*)|*.*",
+            Title = Ui.Text("Abrir .nc de aislamiento", "Open isolation .nc"),
+            Filter = Ui.Text("G-code (*.nc;*.gcode;*.txt)|*.nc;*.gcode;*.txt|Todos (*.*)|*.*", "G-code (*.nc;*.gcode;*.txt)|*.nc;*.gcode;*.txt|All files (*.*)|*.*"),
         };
         if (dlg.ShowDialog() != true) return;
         try
@@ -42,7 +42,7 @@ public partial class RepasoWindow : Window
         }
         catch (Exception ex)
         {
-            FileText.Text = "No se pudo cargar: " + ex.Message;
+            FileText.Text = Ui.Text("No se pudo cargar: ", "Could not load: ") + ex.Message;
         }
     }
 
@@ -57,18 +57,18 @@ public partial class RepasoWindow : Window
         {
             _program = null;
             Canvas.Program = null;
-            FileText.Text = "No se pudo cargar: " + ex.Message;
+            FileText.Text = Ui.Text("No se pudo cargar: ", "Could not load: ") + ex.Message;
             return;
         }
         _ncPath = path;
         _loading = true;
         Canvas.Program = _program;
         DepthBox.Text = _program.DepthMm.ToString("0.0##", CultureInfo.InvariantCulture);
-        DepthHint.Text = $"(archivo: {_program.DepthMm.ToString("0.0##", CultureInfo.InvariantCulture)} mm)";
+        DepthHint.Text = (Ui.English ? $"(file: {_program.DepthMm.ToString("0.0##", CultureInfo.InvariantCulture)} mm)" : $"(archivo: {_program.DepthMm.ToString("0.0##", CultureInfo.InvariantCulture)} mm)");
         var b = _program.Bounds;
-        FileText.Text = $"{fileName}: {_program.Paths.Count} trayectorias, {_program.TotalLengthMm / 1000:F2} m · " +
-                        $"X {b.X0:F1}…{b.X1:F1} · Y {b.Y0:F1}…{b.Y1:F1} · Z segura {_program.SafeZMm:0.##}, F{_program.FeedMmMin}/{_program.PlungeMmMin}" +
-                        (path == null ? " · (sin ruta: la selección no se guarda)" : "");
+        FileText.Text = (Ui.English ? $"{fileName}: {_program.Paths.Count} toolpaths, {_program.TotalLengthMm / 1000:F2} m · " : $"{fileName}: {_program.Paths.Count} trayectorias, {_program.TotalLengthMm / 1000:F2} m · ") +
+                        (Ui.English ? $"X {b.X0:F1}…{b.X1:F1} · Y {b.Y0:F1}…{b.Y1:F1} · Safe Z {_program.SafeZMm:0.##}, F{_program.FeedMmMin}/{_program.PlungeMmMin}" : $"X {b.X0:F1}…{b.X1:F1} · Y {b.Y0:F1}…{b.Y1:F1} · Z segura {_program.SafeZMm:0.##}, F{_program.FeedMmMin}/{_program.PlungeMmMin}") +
+                        (path == null ? Ui.Text(" · (sin ruta: la selección no se guarda)", " · (no path: selection is not saved)") : "");
         // selección guardada
         if (path != null && RepasoSelection.Load(path, _program.Paths.Count) is { } saved)
         {
@@ -85,8 +85,8 @@ public partial class RepasoWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Abrir .nc de fondo (solo para ubicarse)",
-            Filter = "G-code (*.nc;*.gcode;*.txt)|*.nc;*.gcode;*.txt|Todos (*.*)|*.*",
+            Title = Ui.Text("Abrir .nc de fondo (solo para ubicarse)", "Open background .nc (reference only)"),
+            Filter = Ui.Text("G-code (*.nc;*.gcode;*.txt)|*.nc;*.gcode;*.txt|Todos (*.*)|*.*", "G-code (*.nc;*.gcode;*.txt)|*.nc;*.gcode;*.txt|All files (*.*)|*.*"),
         };
         if (dlg.ShowDialog() != true) return;
         try
@@ -96,7 +96,7 @@ public partial class RepasoWindow : Window
         }
         catch (Exception ex)
         {
-            FileText.Text = "Fondo: " + ex.Message;
+            FileText.Text = Ui.Text("Fondo: ", "Background: ") + ex.Message;
         }
     }
 
@@ -122,8 +122,8 @@ public partial class RepasoWindow : Window
         if (_program == null) return;
         double mm = Canvas.Selected.Sum(i => _program.Paths[i].LengthMm);
         double secMm = Canvas.Sections.Sum(s => _program.Paths[s.Path].SliceLengthMm(s.From, s.To));
-        SelText.Text = $"{Canvas.Selected.Count} de {_program.Paths.Count} trayectorias marcadas ({mm:F0} mm) · " +
-                       $"{Canvas.Sections.Count} secciones ({secMm:F0} mm) · {Canvas.Zones.Count} zonas";
+        SelText.Text = (Ui.English ? $"{Canvas.Selected.Count} of {_program.Paths.Count} selected toolpaths ({mm:F0} mm) · " : $"{Canvas.Selected.Count} de {_program.Paths.Count} trayectorias marcadas ({mm:F0} mm) · ") +
+                       (Ui.English ? $"{Canvas.Sections.Count} sections ({secMm:F0} mm) · {Canvas.Zones.Count} areas" : $"{Canvas.Sections.Count} secciones ({secMm:F0} mm) · {Canvas.Zones.Count} zonas");
         SaveSelection();
     }
 
@@ -153,7 +153,7 @@ public partial class RepasoWindow : Window
     {
         if (_program == null)
         {
-            ExportText.Text = "Primero carga un archivo .nc.";
+            ExportText.Text = Ui.Text("Primero carga un archivo .nc.", "Load an .nc file first.");
             return null;
         }
         RepasoExport result;
@@ -174,13 +174,13 @@ public partial class RepasoWindow : Window
         }
         else
         {
-            var dlg = new SaveFileDialog { Title = "Guardar repaso", FileName = suggested, Filter = "G-code (*.nc)|*.nc" };
+            var dlg = new SaveFileDialog { Title = Ui.Text("Guardar repaso", "Save remilling job"), FileName = suggested, Filter = "G-code (*.nc)|*.nc" };
             if (dlg.ShowDialog() != true) return null;
             path = dlg.FileName;
         }
         File.WriteAllText(path, result.Content);
-        ExportText.Text = $"Guardado {Path.GetFileName(path)}: {result.Pieces} tramos, {result.LengthMm:F0} mm de corte " +
-                          $"(~{Math.Ceiling(result.LengthMm / Math.Max(1, _program.FeedMmMin))} min) a {result.DepthMm:0.0##} mm.\n{path}";
+        ExportText.Text = (Ui.English ? $"Saved {Path.GetFileName(path)}: {result.Pieces} segments, {result.LengthMm:F0} mm of cutting " : $"Guardado {Path.GetFileName(path)}: {result.Pieces} tramos, {result.LengthMm:F0} mm de corte ") +
+                          (Ui.English ? $"(~{Math.Ceiling(result.LengthMm / Math.Max(1, _program.FeedMmMin))} min) at {result.DepthMm:0.0##} mm.\n{path}" : $"(~{Math.Ceiling(result.LengthMm / Math.Max(1, _program.FeedMmMin))} min) a {result.DepthMm:0.0##} mm.\n{path}");
         return path;
     }
 

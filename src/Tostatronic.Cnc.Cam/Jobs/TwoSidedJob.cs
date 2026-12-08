@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 using Clipper2Lib;
 using Tostatronic.Cnc.Cam.Board;
@@ -141,7 +142,7 @@ public static class TwoSidedJob
 
     /// <summary>¿Faltan barrenos para poder calibrar? null si hay suficientes.</summary>
     public static string? CheckHoles(IReadOnlyList<CalibrationHole> holes) =>
-        holes.Count < 2 ? "Hacen falta al menos 2 barrenos de calibración (lo mejor son 4, cerca de las esquinas)." : null;
+        holes.Count < 2 ? DiagnosticLanguage.Text("Hacen falta al menos 2 barrenos de calibración (lo mejor son 4, cerca de las esquinas).", "At least 2 registration holes are required (ideally 4 near the corners).") : null;
 
     /// <summary>Todo lo que conviene revisar de los barrenos de calibración: pocos, muy juntos,
     /// encima o muy cerca del cobre o de otro barreno, o fuera de la placa.</summary>
@@ -155,18 +156,18 @@ public static class TwoSidedJob
             foreach (var b in holes)
                 spread = Math.Max(spread, double.Hypot(a.First.x - b.First.x, a.First.y - b.First.y));
         if (spread < MinSpreadMm)
-            problems.Add($"Los barrenos de calibración están muy juntos ({spread.ToString("0.0", Inv)} mm): " +
-                         "el giro de la placa se mediría mal. Sepáralos más.");
+            problems.Add((DiagnosticLanguage.English ? $"Registration holes are too close together ({spread.ToString("0.0", Inv)} mm): " : $"Los barrenos de calibración están muy juntos ({spread.ToString("0.0", Inv)} mm): ") +
+                         DiagnosticLanguage.Text("el giro de la placa se mediría mal. Sepáralos más.", "board rotation would be measured inaccurately. Move them further apart."));
 
         foreach (var h in holes)
         {
             var pt = Geo.Pt(h.Hole.X, h.Hole.Y);
             if (Geo.InsideFilled(pt, KeepOut(board, h.Hole.Diameter)))
-                problems.Add($"El barreno de calibración {h.Number} queda encima o a menos de " +
-                             $"{CopperClearanceMm.ToString("0.0", Inv)} mm del cobre o de otro barreno: muévelo a un lugar libre.");
+                problems.Add((DiagnosticLanguage.English ? $"Registration hole {h.Number} overlaps or is closer than " : $"El barreno de calibración {h.Number} queda encima o a menos de ") +
+                             (DiagnosticLanguage.English ? $"{CopperClearanceMm.ToString("0.0", Inv)} mm to copper or another hole: move it to a clear area." : $"{CopperClearanceMm.ToString("0.0", Inv)} mm del cobre o de otro barreno: muévelo a un lugar libre."));
             else if (board.Outline.Count > 0 && !Geo.InsideFilled(pt, Geo.Union(board.Outline)))
-                problems.Add($"El barreno de calibración {h.Number} queda FUERA de la placa: sirve, pero el material " +
-                             "tiene que llegar hasta ahí y no debe moverse al cortar el contorno.");
+                problems.Add((DiagnosticLanguage.English ? $"Registration hole {h.Number} is OUTSIDE the board: usable, but the material " : $"El barreno de calibración {h.Number} queda FUERA de la placa: sirve, pero el material ") +
+                             DiagnosticLanguage.Text("tiene que llegar hasta ahí y no debe moverse al cortar el contorno.", "must extend to that point and must not move when cutting the outline."));
         }
         return problems;
     }
@@ -189,9 +190,9 @@ public static class TwoSidedJob
         var r = CamGenerator.Generate(board, firstFace, p, Options(o, false, null, holes));
         foreach (var h in holes)
             r.CalibrationHoles.Add((h.Number, h.First));
-        r.HeaderNotes.Add("DOS CARAS - cara 1 de 2. No mover el cero X Y hasta terminar la cara 2");
+        r.HeaderNotes.Add(DiagnosticLanguage.Text("DOS CARAS - cara 1 de 2. No mover el cero X Y hasta terminar la cara 2", "DOUBLE-SIDED - side 1 of 2. Do not change X Y zero until side 2 is complete"));
         if (holes.Count > 0)
-            r.HeaderNotes.Add("Barrenos de calibracion: " +
+            r.HeaderNotes.Add(DiagnosticLanguage.Text("Barrenos de calibracion: ", "Registration holes: ") +
                               string.Join("  ", holes.Select(h => $"{h.Number} X{N(h.First.x)} Y{N(h.First.y)}")));
         r.Warnings.AddRange(HoleProblems(board, holes));
 
@@ -216,12 +217,12 @@ public static class TwoSidedJob
         var r = CamGenerator.Generate(board, face, p, options);
         foreach (var h in holes)
             r.CalibrationHoles.Add((h.Number, CamGenerator.DesignToWork(board, face, options, h.Hole.X, h.Hole.Y)));
-        r.OriginNote = "mm, GRBL. X0 Y0 = el MISMO cero de la cara 1, no moverlo. Z0 = cobre de esta cara, volver a tocar Z";
-        r.HeaderNotes.Add("DOS CARAS - cara 2 de 2, placa volteada de izquierda a derecha");
+        r.OriginNote = DiagnosticLanguage.Text("mm, GRBL. X0 Y0 = el MISMO cero de la cara 1, no moverlo. Z0 = cobre de esta cara, volver a tocar Z", "mm, GRBL. X0 Y0 = the SAME zero as side 1, do not change it. Z0 = copper on this side, probe Z again");
+        r.HeaderNotes.Add(DiagnosticLanguage.Text("DOS CARAS - cara 2 de 2, placa volteada de izquierda a derecha", "DOUBLE-SIDED - side 2 of 2, board flipped left to right"));
         r.HeaderNotes.Add(align is { } t
-            ? $"Corregida con los barrenos de calibracion: giro {t.AngleDeg.ToString("0.000", Inv)} grados, " +
-              $"desplazamiento X{N(t.Tx)} Y{N(t.Ty)}"
-            : "SIN CORREGIR: falta medir los barrenos de calibracion");
+            ? (DiagnosticLanguage.English ? $"Corrected with registration holes: rotation {t.AngleDeg.ToString("0.000", Inv)} degrees, " : $"Corregida con los barrenos de calibracion: giro {t.AngleDeg.ToString("0.000", Inv)} grados, ") +
+              (DiagnosticLanguage.English ? $"offset X{N(t.Tx)} Y{N(t.Ty)}" : $"desplazamiento X{N(t.Tx)} Y{N(t.Ty)}")
+            : DiagnosticLanguage.Text("SIN CORREGIR: falta medir los barrenos de calibracion", "UNCORRECTED: registration holes have not been measured"));
 
         string name = BaseName(board, r);
         r.Files.Clear();

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
-        Title="PCB desde Gerber — Tostatronic CNC" Icon="/Tostatronic.ico"
+        Title="{DynamicResource Ui_PCB_from_Gerber_Tostatronic_CNC_9c64c099}" Icon="/Tostatronic.ico"
         Width="1280" Height="860" MinWidth="1100" MinHeight="640"
         Background="{StaticResource BgBrush}">
     <Window.Resources>
@@ -30,10 +30,10 @@
             <StackPanel>
                 <Border Style="{StaticResource PanelStyle}">
                     <StackPanel>
-                        <TextBlock Text="PLACA" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{DynamicResource Ui_BOARD_d5f93faf}" Style="{StaticResource PanelTitle}"/>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Abrir ZIP…" Style="{StaticResource AccentButton}" Command="{Binding OpenZipCommand}"/>
-                            <Button Content="Abrir carpeta…" Margin="8,0,0,0" Command="{Binding OpenFolderCommand}"/>
+                            <Button Content="{DynamicResource Ui_Open_ZIP_75e01b82}" Style="{StaticResource AccentButton}" Command="{Binding OpenZipCommand}"/>
+                            <Button Content="{DynamicResource Ui_Open_folder_72f2a9c4}" Margin="8,0,0,0" Command="{Binding OpenFolderCommand}"/>
                         </StackPanel>
                         <TextBlock Text="{Binding BoardInfo}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Foreground="{StaticResource MutedBrush}" FontSize="12"/>
@@ -45,41 +45,36 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Cara:" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
-                            <ComboBox Grid.Column="1" SelectedIndex="{Binding FaceIndex}" Margin="0,2">
+                            <TextBlock Text="{DynamicResource Ui_Side_1201c8c3}" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding FaceChoices}" SelectedIndex="{Binding FaceIndex}" Margin="0,2">
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate></ComboBox.ItemTemplate>
-                                <sys:String>Inferior (espejo, cobre arriba)</sys:String>
-                                <sys:String>Superior (sin espejo)</sys:String>
                             </ComboBox>
-                            <TextBlock Grid.Row="1" Text="Orientación:" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
-                            <ComboBox Grid.Row="1" Grid.Column="1" SelectedIndex="{Binding OrientationIndex}" Margin="0,2">
+                            <TextBlock Grid.Row="1" Text="{DynamicResource Ui_Orientation_406c0e2e}" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding OrientationChoices}" SelectedIndex="{Binding OrientationIndex}" Margin="0,2">
                                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate></ComboBox.ItemTemplate>
-                                <sys:String>Automática (gira 90° solo si no cabe)</sys:String>
-                                <sys:String>Sin girar</sys:String>
-                                <sys:String>Girada 90°</sys:String>
                             </ComboBox>
-                            <TextBlock Grid.Row="2" Text="Recorrido CNC (mm):" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
+                            <TextBlock Grid.Row="2" Text="{DynamicResource Ui_CNC_travel_mm_9e047d81}" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
                             <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
                                 <TextBlock Text="X" Style="{StaticResource FieldLabel}" Margin="0,0,4,0"/>
                                 <TextBox Width="52" Style="{StaticResource FieldBox}" Text="{Binding TravelXMm, UpdateSourceTrigger=LostFocus}"/>
                                 <TextBlock Text="Y" Style="{StaticResource FieldLabel}" Margin="10,0,4,0"/>
                                 <TextBox Width="52" Style="{StaticResource FieldBox}" Text="{Binding TravelYMm, UpdateSourceTrigger=LostFocus}"/>
                             </StackPanel>
-                            <TextBlock Grid.Row="3" Text="Sin contorno, margen (mm):" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
+                            <TextBlock Grid.Row="3" Text="{DynamicResource Ui_No_outline_margin_mm_ee943672}" Style="{StaticResource FieldLabel}" Margin="0,0,8,0"/>
                             <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
                                 <TextBox Width="52" Style="{StaticResource FieldBox}" Text="{Binding OutlineMarginMm, UpdateSourceTrigger=LostFocus}"/>
                             </StackPanel>
                         </Grid>
-                        <CheckBox Content="Descartar cobre suelto lejos de la placa" Margin="0,6,0,0" FontSize="12"
+                        <CheckBox Content="{DynamicResource Ui_Discard_stray_copper_far_from_the_board_4757e2ce}" Margin="0,6,0,0" FontSize="12"
                                   IsChecked="{Binding DropStrayCopper}"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0">
                     <StackPanel>
-                        <TextBlock Text="PRESET DE MAQUINADO" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{DynamicResource Ui_MACHINING_PRESET_04d4cd4e}" Style="{StaticResource PanelTitle}"/>
                         <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}">
-                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" Foreground="Black"/></DataTemplate></ComboBox.ItemTemplate>
+                            <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" Foreground="Black"/></DataTemplate></ComboBox.ItemTemplate>
                         </ComboBox>
                         <Grid Margin="0,10,0,0">
                             <Grid.Resources>
@@ -98,69 +93,69 @@
                                 <RowDefinition/><RowDefinition/><RowDefinition/>
                             </Grid.RowDefinitions>
 
-                            <TextBlock Text="Ancho efectivo (mm)"/>
+                            <TextBlock Text="{DynamicResource Ui_Effective_width_mm_6ea613d5}"/>
                             <TextBox Grid.Column="1" Text="{Binding SelectedPreset.ToolMm}"/>
-                            <TextBlock Grid.Column="3" Text="Profundidad (mm)"/>
+                            <TextBlock Grid.Column="3" Text="{DynamicResource Ui_Depth_mm_616bfb3e}"/>
                             <TextBox Grid.Column="4" Text="{Binding SelectedPreset.DepthMm}"/>
 
-                            <TextBlock Grid.Row="1" Text="Pasadas"/>
+                            <TextBlock Grid.Row="1" Text="{DynamicResource Ui_Passes_76386748}"/>
                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedPreset.Passes}"/>
-                            <TextBlock Grid.Row="1" Grid.Column="3" Text="Separación (mm)"/>
+                            <TextBlock Grid.Row="1" Grid.Column="3" Text="{DynamicResource Ui_Spacing_mm_c1c3c23d}"/>
                             <TextBox Grid.Row="1" Grid.Column="4" Text="{Binding SelectedPreset.StepMm}"/>
 
-                            <TextBlock Grid.Row="2" Text="Avance (mm/min)"/>
+                            <TextBlock Grid.Row="2" Text="{DynamicResource Ui_Feed_mm_min_c7303fa8}"/>
                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SelectedPreset.FeedMmMin}"/>
-                            <TextBlock Grid.Row="2" Grid.Column="3" Text="Bajada (mm/min)"/>
+                            <TextBlock Grid.Row="2" Grid.Column="3" Text="{DynamicResource Ui_Plunge_mm_min_818080da}"/>
                             <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding SelectedPreset.PlungeMmMin}"/>
 
-                            <TextBlock Grid.Row="3" Text="Husillo (rpm)"/>
+                            <TextBlock Grid.Row="3" Text="{DynamicResource Ui_Spindle_rpm_3d73a8a8}"/>
                             <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPreset.SpindleRpm}"/>
-                            <TextBlock Grid.Row="3" Grid.Column="3" Text="Placa (mm)"/>
+                            <TextBlock Grid.Row="3" Grid.Column="3" Text="{DynamicResource Ui_Board_thickness_mm_3e230ecb}"/>
                             <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding SelectedPreset.BoardThicknessMm}"/>
 
-                            <TextBlock Grid.Row="4" Text="F barrenos"/>
+                            <TextBlock Grid.Row="4" Text="{DynamicResource Ui_Drill_feed_d7b60755}"/>
                             <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedPreset.DrillFeedMmMin}"/>
-                            <CheckBox Grid.Row="4" Grid.Column="3" Content="Broca única (mm):"
+                            <CheckBox Grid.Row="4" Grid.Column="3" Content="{DynamicResource Ui_Single_drill_mm_a51d706f}"
                                       IsChecked="{Binding SelectedPreset.DrillSingleBit}" FontSize="12"/>
                             <TextBox Grid.Row="4" Grid.Column="4" Text="{Binding SelectedPreset.DrillSingleBitMm}"/>
 
-                            <TextBlock Grid.Row="5" Text="Fresa contorno (mm)"/>
+                            <TextBlock Grid.Row="5" Text="{DynamicResource Ui_Outline_cutter_mm_aae6ec05}"/>
                             <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SelectedPreset.ContourToolMm}"/>
-                            <TextBlock Grid.Row="5" Grid.Column="3" Text="Pasada contorno (mm)"/>
+                            <TextBlock Grid.Row="5" Grid.Column="3" Text="{DynamicResource Ui_Outline_pass_depth_mm_79bc4b3b}"/>
                             <TextBox Grid.Row="5" Grid.Column="4" Text="{Binding SelectedPreset.ContourStepMm}"/>
 
-                            <TextBlock Grid.Row="6" Text="F contorno"/>
+                            <TextBlock Grid.Row="6" Text="{DynamicResource Ui_Outline_feed_47426909}"/>
                             <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding SelectedPreset.ContourFeedMmMin}"/>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="⚙ GENERAR" Style="{StaticResource AccentButton}" Height="34"
+                            <Button Content="{DynamicResource Ui_GENERATE_9985716c}" Style="{StaticResource AccentButton}" Height="34"
                                     Command="{Binding GenerateCommand}" IsEnabled="{Binding HasBoard}"/>
-                            <Button Content="Guardar presets" Margin="8,0,0,0" Command="{Binding SavePresetsCommand}"/>
+                            <Button Content="{DynamicResource Ui_Save_presets_cebed9ac}" Margin="8,0,0,0" Command="{Binding SavePresetsCommand}"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0">
                     <StackPanel>
-                        <TextBlock Text="ARCHIVOS .NC" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{DynamicResource Ui_NC_FILES_f4f9f322}" Style="{StaticResource PanelTitle}"/>
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Content="…" Width="30" Command="{Binding PickOutputFolderCommand}"/>
                             <TextBox Text="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}" Padding="4,4" Margin="0,0,6,0"
                                      Background="#1A1B20" Foreground="{StaticResource TextBrush}" BorderBrush="#4A4B57"/>
                         </DockPanel>
-                        <Button Content="💾 Guardar archivos (+ reporte)" Margin="0,8,0,0" Height="34"
+                        <Button Content="{DynamicResource Ui_Save_files_report_0d70a6de}" Margin="0,8,0,0" Height="34"
                                 Command="{Binding SaveFilesCommand}" IsEnabled="{Binding HasResult}"/>
                         <ListBox ItemsSource="{Binding GeneratedFiles}" SelectedItem="{Binding SelectedFile}"
                                  MaxHeight="110" Margin="0,8,0,0" Background="#141519"
                                  Foreground="#C9CAD3" BorderThickness="0" FontSize="11" FontFamily="Consolas"/>
-                        <Button Content="▶ Cargar el seleccionado en la máquina" Margin="0,8,0,0" Height="34"
+                        <Button Content="{DynamicResource Ui_Load_selected_file_into_machine_0d2ea739}" Margin="0,8,0,0" Height="34"
                                 Style="{StaticResource AccentButton}" Command="{Binding LoadIntoMachineCommand}"/>
-                        <Button Content="✎ Repaso de pistas de este aislamiento…" Margin="0,8,0,0" Height="34"
+                        <Button Content="{DynamicResource Ui_Remill_these_isolation_paths_df22bbe3}" Margin="0,8,0,0" Height="34"
                                 Command="{Binding OpenRepasoCommand}" IsEnabled="{Binding HasResult}"
-                                ToolTip="Elige a mano qué anillos o zonas volver a fresar si algo no salió bien"/>
-                        <Button Content="⇄ Placa de DOS CARAS: asistente paso a paso…" Margin="0,8,0,0" Height="34"
+                                ToolTip="{DynamicResource Ui_Manually_select_isolation_paths_or_areas_to__63f9e450}"/>
+                        <Button Content="{DynamicResource Ui_DOUBLE_SIDED_PCB_step_by_step_wizard_a9d87dc8}" Margin="0,8,0,0" Height="34"
                                 Command="{Binding OpenTwoSidedCommand}" IsEnabled="{Binding HasBoard}"
-                                ToolTip="Fresa la cara 1 con todos los barrenos, te guía para voltear la placa, calibra el volteo con los barrenos y genera la cara 2 ya corregida"/>
+                                ToolTip="{DynamicResource Ui_Mill_side_1_and_all_holes_follow_the_board_f_21c66aac}"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -169,7 +164,7 @@
         <!-- vista previa -->
         <Border Grid.Column="1" Style="{StaticResource PanelStyle}">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="VISTA PREVIA (como se ve sobre la CNC; × rojas = redes que quedarán unidas)" Style="{StaticResource PanelTitle}"/>
+                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Ui_PREVIEW_as_seen_on_the_CNC_red_nets_that_wil_858f845e}" Style="{StaticResource PanelTitle}"/>
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding ResultInfo}" Foreground="{StaticResource MutedBrush}"
                            FontSize="12" Margin="0,8,0,0" TextWrapping="Wrap"/>
                 <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="150" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">

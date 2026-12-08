@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using Tostatronic.Cnc.Core.Config;
 using Tostatronic.Cnc.Core.GCode;
 using Tostatronic.Cnc.Core.Leveling;
@@ -158,7 +159,7 @@ public sealed class MachineController : IMachineController
         {
             if (string.IsNullOrWhiteSpace(portName))
             {
-                RaiseWarning("Selecciona un puerto o usa Buscar.");
+                RaiseWarning(DiagnosticLanguage.Text("Selecciona un puerto o usa Buscar.", "Select a port or use Find."));
                 return false;
             }
             serial = new SerialPortLink(portName);
@@ -179,11 +180,11 @@ public sealed class MachineController : IMachineController
             _estopCts = new CancellationTokenSource();
             _noSignalWarned = false;
             SetStatus(MachineStatus.Inactivo);
-            RaiseLog($"Conectado a {serial.Name} (respuesta {(byte)reply.Kind}).");
+            RaiseLog((DiagnosticLanguage.English ? $"Connected to {serial.Name} (response {(byte)reply.Kind})." : $"Conectado a {serial.Name} (respuesta {(byte)reply.Kind})."));
             if (reply.Kind == MachineNotification.SpindleOverload)
-                RaiseWarning("La máquina reporta husillo sobrecargado.");
+                RaiseWarning(DiagnosticLanguage.Text("La máquina reporta husillo sobrecargado.", "The machine reports a spindle overload."));
             if (reply.Kind == MachineNotification.Released)
-                RaiseWarning("La máquina está liberada (botón físico).");
+                RaiseWarning(DiagnosticLanguage.Text("La máquina está liberada (botón físico).", "The machine has been released (physical button)."));
             await SendSettingsAsync().ConfigureAwait(false);
             _keepAlive.Start();
             return true;
@@ -191,13 +192,13 @@ public sealed class MachineController : IMachineController
         catch (MachineTimeoutException)
         {
             serial.Dispose();
-            RaiseWarning($"No hay una Wegstr en {serial.Name} (no respondió).");
+            RaiseWarning((DiagnosticLanguage.English ? $"No Wegstr detected on {serial.Name} (no response)." : $"No hay una Wegstr en {serial.Name} (no respondió)."));
             return false;
         }
         catch (Exception ex)
         {
             serial.Dispose();
-            RaiseWarning($"No se pudo abrir {serial.Name}: {ex.Message}");
+            RaiseWarning((DiagnosticLanguage.English ? $"Could not open {serial.Name}: {ex.Message}" : $"No se pudo abrir {serial.Name}: {ex.Message}"));
             return false;
         }
     }
@@ -207,7 +208,7 @@ public sealed class MachineController : IMachineController
         var ports = SerialPortLink.GetPortNames();
         if (ports.Length == 0)
         {
-            RaiseLog("No hay puertos seriales en el sistema.");
+            RaiseLog(DiagnosticLanguage.Text("No hay puertos seriales en el sistema.", "No serial ports found on the system."));
             return null;
         }
         return await PortScanner.FindMachineAsync(ports, n => new SerialPortLink(n), RaiseLog).ConfigureAwait(false);
@@ -243,11 +244,11 @@ public sealed class MachineController : IMachineController
         {
             case MachineNotification.SpindleOverload:
                 SetSpindleFlag(false);
-                RaiseWarning("Husillo sobrecargado.");
+                RaiseWarning(DiagnosticLanguage.Text("Husillo sobrecargado.", "Spindle overloaded."));
                 break;
             case MachineNotification.Released:
                 SetSpindleFlag(false);
-                RaiseWarning("Máquina liberada con el botón físico.");
+                RaiseWarning(DiagnosticLanguage.Text("Máquina liberada con el botón físico.", "Machine released by the physical button."));
                 break;
         }
     }
@@ -268,7 +269,7 @@ public sealed class MachineController : IMachineController
             if (_noSignalWarned)
             {
                 _noSignalWarned = false;
-                RaiseLog("La máquina volvió a responder.");
+                RaiseLog(DiagnosticLanguage.Text("La máquina volvió a responder.", "The machine is responding again."));
             }
         }
         catch (MachineTimeoutException)
@@ -276,7 +277,7 @@ public sealed class MachineController : IMachineController
             if (!_noSignalWarned)
             {
                 _noSignalWarned = true;
-                RaiseWarning("La máquina no responde al keep-alive.");
+                RaiseWarning(DiagnosticLanguage.Text("La máquina no responde al keep-alive.", "The machine is not responding to keep-alive."));
             }
         }
         catch (Exception) { }
@@ -287,7 +288,7 @@ public sealed class MachineController : IMachineController
 
     internal async Task<MachineReply> SendMoveInternalAsync(byte header, IReadOnlyList<StepCommand> cmds, CancellationToken ct)
     {
-        if (_link == null) throw new InvalidOperationException("Sin conexión.");
+        if (_link == null) throw new InvalidOperationException(DiagnosticLanguage.Text("Sin conexión.", "Not connected."));
         var reply = await _link.SendAsync(PacketEncoder.EncodeMove(header, cmds), ct).ConfigureAwait(false);
         if (reply.Kind is MachineNotification.Ack or MachineNotification.ProbeTouch)
         {
@@ -342,14 +343,14 @@ public sealed class MachineController : IMachineController
             case Axis.Y: YSteps = 0; break;
             case Axis.Z: ZSteps = 0; break;
         }
-        RaiseLog($"Cero de trabajo {axis} fijado.");
+        RaiseLog((DiagnosticLanguage.English ? $"Work zero for {axis} set." : $"Cero de trabajo {axis} fijado."));
         Changed?.Invoke();
     }
 
     public void ZeroAll()
     {
         XSteps = YSteps = ZSteps = 0;
-        RaiseLog("Cero de trabajo X Y Z fijado.");
+        RaiseLog(DiagnosticLanguage.Text("Cero de trabajo X Y Z fijado.", "X Y Z work zeros set."));
         Changed?.Invoke();
     }
 
@@ -361,16 +362,16 @@ public sealed class MachineController : IMachineController
         SetSpindleFlag(on);
         if (!TryAcquireActivity())
         {
-            RaiseLog($"Husillo marcado {(on ? "encendido" : "apagado")}; se aplica con el siguiente movimiento.");
+            RaiseLog((DiagnosticLanguage.English ? $"Spindle set to {(on ? "on" : "off")}; takes effect with the next movement." : $"Husillo marcado {(on ? "encendido" : "apagado")}; se aplica con el siguiente movimiento."));
             return;
         }
         try
         {
             var cmd = new StepCommand(0, 0, 0, on);
             await SendMoveInternalAsync(PacketEncoder.ProbeHeader, new[] { cmd, cmd, cmd }, _estopCts.Token).ConfigureAwait(false);
-            RaiseLog(on ? "Husillo encendido." : "Husillo apagado.");
+            RaiseLog(on ? DiagnosticLanguage.Text("Husillo encendido.", "Spindle on.") : DiagnosticLanguage.Text("Husillo apagado.", "Spindle off."));
         }
-        catch (MachineTimeoutException) { RaiseWarning("La máquina no respondió al husillo."); }
+        catch (MachineTimeoutException) { RaiseWarning(DiagnosticLanguage.Text("La máquina no respondió al husillo.", "The machine did not respond to the spindle command.")); }
         catch (OperationCanceledException) { }
         finally { ReleaseActivity(); }
     }
@@ -394,7 +395,7 @@ public sealed class MachineController : IMachineController
             }
             else
             {
-                RaiseWarning("Sonda en contacto: primero sube Z (Z+).");
+                RaiseWarning(DiagnosticLanguage.Text("Sonda en contacto: primero sube Z (Z+).", "Probe in contact: raise Z (Z+) first."));
                 return;
             }
         }
@@ -443,14 +444,14 @@ public sealed class MachineController : IMachineController
                 {
                     StopAllJog();
                     SetSpindleFlag(false);
-                    RaiseWarning("Máquina liberada con el botón físico; movimiento detenido.");
+                    RaiseWarning(DiagnosticLanguage.Text("Máquina liberada con el botón físico; movimiento detenido.", "Machine released by the physical button; movement stopped."));
                     break;
                 }
                 if (reply.Kind == MachineNotification.SpindleOverload)
                 {
                     StopAllJog();
                     SetSpindleFlag(false);
-                    RaiseWarning("Husillo sobrecargado; movimiento detenido.");
+                    RaiseWarning(DiagnosticLanguage.Text("Husillo sobrecargado; movimiento detenido.", "Spindle overloaded; movement stopped."));
                     break;
                 }
             }
@@ -459,12 +460,12 @@ public sealed class MachineController : IMachineController
         catch (MachineTimeoutException)
         {
             StopAllJog();
-            RaiseWarning("La máquina no envió la señal durante el movimiento.");
+            RaiseWarning(DiagnosticLanguage.Text("La máquina no envió la señal durante el movimiento.", "The machine did not send a signal during movement."));
         }
         catch (Exception ex)
         {
             StopAllJog();
-            RaiseWarning("Error en el jog: " + ex.Message);
+            RaiseWarning(DiagnosticLanguage.Text("Error en el jog: ", "Jog error: ") + ex.Message);
         }
         finally
         {
@@ -496,7 +497,7 @@ public sealed class MachineController : IMachineController
     {
         ZSteps = 0;
         ProbeLatch = true;
-        RaiseWarning("Toque de sonda: movimiento detenido y Z0 fijado en el contacto.");
+        RaiseWarning(DiagnosticLanguage.Text("Toque de sonda: movimiento detenido y Z0 fijado en el contacto.", "Probe contact: movement stopped and Z0 set at contact."));
         Changed?.Invoke();
     }
 
@@ -513,7 +514,7 @@ public sealed class MachineController : IMachineController
             }
             else
             {
-                RaiseWarning("Sonda en contacto: primero sube Z (Z+).");
+                RaiseWarning(DiagnosticLanguage.Text("Sonda en contacto: primero sube Z (Z+).", "Probe in contact: raise Z (Z+) first."));
                 return;
             }
         }
@@ -528,12 +529,12 @@ public sealed class MachineController : IMachineController
             if (reply?.Kind == MachineNotification.ProbeTouch)
                 HandleProbeTouchManual();
             else if (reply?.Kind == MachineNotification.Released)
-                RaiseWarning("Máquina liberada; movimiento detenido.");
+                RaiseWarning(DiagnosticLanguage.Text("Máquina liberada; movimiento detenido.", "Machine released; movement stopped."));
             else if (reply?.Kind == MachineNotification.SpindleOverload)
-                RaiseWarning("Husillo sobrecargado; movimiento detenido.");
+                RaiseWarning(DiagnosticLanguage.Text("Husillo sobrecargado; movimiento detenido.", "Spindle overloaded; movement stopped."));
         }
         catch (OperationCanceledException) { }
-        catch (MachineTimeoutException) { RaiseWarning("La máquina no envió la señal durante el movimiento."); }
+        catch (MachineTimeoutException) { RaiseWarning(DiagnosticLanguage.Text("La máquina no envió la señal durante el movimiento.", "The machine did not send a signal during movement.")); }
         finally
         {
             if (Status == MachineStatus.Jog)
@@ -568,8 +569,8 @@ public sealed class MachineController : IMachineController
         double dyMm = Settings.MmFromSteps(Axis.Y, Math.Abs(target.Y - start.Y));
         if (dxMm > Settings.TravelXMm + 1e-6 || dyMm > Settings.TravelYMm + 1e-6)
         {
-            RaiseWarning($"El movimiento ({dxMm:F1} mm en X, {dyMm:F1} mm en Y) es mayor que el recorrido " +
-                         $"de la máquina ({Settings.TravelXMm:F0} × {Settings.TravelYMm:F0} mm); no se mueve.");
+            RaiseWarning((DiagnosticLanguage.English ? $"The movement ({dxMm:F1} mm in X, {dyMm:F1} mm in Y) exceeds the travel " : $"El movimiento ({dxMm:F1} mm en X, {dyMm:F1} mm en Y) es mayor que el recorrido ") +
+                         (DiagnosticLanguage.English ? $"of the machine ({Settings.TravelXMm:F0} × {Settings.TravelYMm:F0} mm); no movement." : $"de la máquina ({Settings.TravelXMm:F0} × {Settings.TravelYMm:F0} mm); no se mueve."));
             return;
         }
 
@@ -582,17 +583,17 @@ public sealed class MachineController : IMachineController
             }
             else
             {
-                RaiseWarning("Sonda en contacto: primero sube Z (Z+).");
+                RaiseWarning(DiagnosticLanguage.Text("Sonda en contacto: primero sube Z (Z+).", "Probe in contact: raise Z (Z+) first."));
                 return;
             }
         }
         if (Status is MachineStatus.Ejecutando or MachineStatus.Regresando or MachineStatus.EsperandoHerramienta
             or MachineStatus.Calibrando)
         {
-            RaiseWarning("Hay un trabajo en curso; páusalo o detenlo antes de mover.");
+            RaiseWarning(DiagnosticLanguage.Text("Hay un trabajo en curso; páusalo o detenlo antes de mover.", "A job is running; pause or stop it before moving."));
             return;
         }
-        if (!TryAcquireActivity()) { RaiseWarning("Hay otra operación en curso."); return; }
+        if (!TryAcquireActivity()) { RaiseWarning(DiagnosticLanguage.Text("Hay otra operación en curso.", "Another operation is in progress.")); return; }
         SetStatus(MachineStatus.Jog);
         try
         {
@@ -618,19 +619,19 @@ public sealed class MachineController : IMachineController
                 else if (reply.Value.Kind == MachineNotification.Released)
                 {
                     SetSpindleFlag(false);
-                    RaiseWarning("Máquina liberada; movimiento detenido.");
+                    RaiseWarning(DiagnosticLanguage.Text("Máquina liberada; movimiento detenido.", "Machine released; movement stopped."));
                 }
                 else if (reply.Value.Kind == MachineNotification.SpindleOverload)
                 {
                     SetSpindleFlag(false);
-                    RaiseWarning("Husillo sobrecargado; movimiento detenido.");
+                    RaiseWarning(DiagnosticLanguage.Text("Husillo sobrecargado; movimiento detenido.", "Spindle overloaded; movement stopped."));
                 }
                 return;
             }
-            RaiseLog($"En X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm.");
+            RaiseLog((DiagnosticLanguage.English ? $"At X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm." : $"En X {Xmm:+0.000;-0.000}  Y {Ymm:+0.000;-0.000}  Z {Zmm:+0.000;-0.000} mm."));
         }
         catch (OperationCanceledException) { }
-        catch (MachineTimeoutException) { RaiseWarning("La máquina no envió la señal durante el movimiento."); }
+        catch (MachineTimeoutException) { RaiseWarning(DiagnosticLanguage.Text("La máquina no envió la señal durante el movimiento.", "The machine did not send a signal during movement.")); }
         finally
         {
             if (Status == MachineStatus.Jog)
@@ -646,10 +647,10 @@ public sealed class MachineController : IMachineController
         if (!IsConnected) return;
         if (ProbeLatch)
         {
-            RaiseWarning("Sonda en contacto: primero sube Z (Z+).");
+            RaiseWarning(DiagnosticLanguage.Text("Sonda en contacto: primero sube Z (Z+).", "Probe in contact: raise Z (Z+) first."));
             return;
         }
-        if (!TryAcquireActivity()) { RaiseWarning("Hay otra operación en curso."); return; }
+        if (!TryAcquireActivity()) { RaiseWarning(DiagnosticLanguage.Text("Hay otra operación en curso.", "Another operation is in progress.")); return; }
         SetStatus(MachineStatus.YendoACero);
         try
         {
@@ -666,10 +667,10 @@ public sealed class MachineController : IMachineController
             var r1 = await PlannedMoveAsync(Position with { X = 0, Y = 0 }, PacketEncoder.MoveHeader, ct).ConfigureAwait(false);
             if (r1 != null) return;
             await PlannedMoveAsync(Position with { Z = 0 }, PacketEncoder.MoveHeader, ct).ConfigureAwait(false);
-            RaiseLog("En el cero de trabajo.");
+            RaiseLog(DiagnosticLanguage.Text("En el cero de trabajo.", "At work zero."));
         }
         catch (OperationCanceledException) { }
-        catch (MachineTimeoutException) { RaiseWarning("La máquina no envió la señal yendo al cero."); }
+        catch (MachineTimeoutException) { RaiseWarning(DiagnosticLanguage.Text("La máquina no envió la señal yendo al cero.", "The machine did not send a signal while returning to zero.")); }
         finally
         {
             if (Status == MachineStatus.YendoACero)
@@ -690,12 +691,12 @@ public sealed class MachineController : IMachineController
         ApplyLeveling = false;
         _levelSession = null;
         if (Leveling != null)
-            RaiseLog($"Mapa de alturas guardado encontrado ({Leveling.OffsetCount} puntos). " +
-                     "Marca \"Aplicar al trabajo\" SOLO si la placa y los ceros son los mismos; si no, recalibra.");
+            RaiseLog((DiagnosticLanguage.English ? $"Saved height map found ({Leveling.OffsetCount} points). " : $"Mapa de alturas guardado encontrado ({Leveling.OffsetCount} puntos). ") +
+                     DiagnosticLanguage.Text("Marca \"Aplicar al trabajo\" SOLO si la placa y los ceros son los mismos; si no, recalibra.", "Check \"Apply to job\" ONLY if the board and work zeros are unchanged; otherwise recalibrate."));
         Job?.Discard();
         Job = new JobRunner(this, program);
-        RaiseLog($"Cargado {program.Name}: {program.RawLines.Count} líneas, " +
-                 $"X {program.MinX:F2}..{program.MaxX:F2} mm, Y {program.MinY:F2}..{program.MaxY:F2} mm, Z mín {program.MinZ:F2} mm.");
+        RaiseLog((DiagnosticLanguage.English ? $"Loaded {program.Name}: {program.RawLines.Count} lines, " : $"Cargado {program.Name}: {program.RawLines.Count} líneas, ") +
+                 (DiagnosticLanguage.English ? $"X {program.MinX:F2}..{program.MaxX:F2} mm, Y {program.MinY:F2}..{program.MaxY:F2} mm, Z min {program.MinZ:F2} mm." : $"X {program.MinX:F2}..{program.MaxX:F2} mm, Y {program.MinY:F2}..{program.MaxY:F2} mm, Z mín {program.MinZ:F2} mm."));
         Changed?.Invoke();
     }
 
@@ -703,7 +704,7 @@ public sealed class MachineController : IMachineController
     {
         if (Job is { IsRunning: true })
         {
-            RaiseWarning("Detén el trabajo antes de cerrar el archivo.");
+            RaiseWarning(DiagnosticLanguage.Text("Detén el trabajo antes de cerrar el archivo.", "Stop the job before closing the file."));
             return;
         }
         Job?.Discard();
@@ -720,14 +721,14 @@ public sealed class MachineController : IMachineController
         if (!IsConnected || Job == null) return;
         if (ProbeLatch)
         {
-            RaiseWarning("Sonda en contacto: primero sube Z (Z+).");
+            RaiseWarning(DiagnosticLanguage.Text("Sonda en contacto: primero sube Z (Z+).", "Probe in contact: raise Z (Z+) first."));
             return;
         }
         if (Job.IsFinished)
             RewindJob();
         if (!Job!.IsStarted)
         {
-            if (!TryAcquireActivity()) { RaiseWarning("Hay otra operación en curso."); return; }
+            if (!TryAcquireActivity()) { RaiseWarning(DiagnosticLanguage.Text("Hay otra operación en curso.", "Another operation is in progress.")); return; }
             Job.Start();
         }
         else
@@ -749,13 +750,13 @@ public sealed class MachineController : IMachineController
         if (Job == null || Program == null) return;
         if (Job.IsRunning)
         {
-            RaiseWarning("Pausa o detén el trabajo antes de reiniciarlo.");
+            RaiseWarning(DiagnosticLanguage.Text("Pausa o detén el trabajo antes de reiniciarlo.", "Pause or stop the job before resetting it."));
             return;
         }
         Job.Discard();
         Job = new JobRunner(this, Program);
         if (IsConnected) SetStatus(MachineStatus.Inactivo);
-        RaiseLog("Trabajo reiniciado al principio.");
+        RaiseLog(DiagnosticLanguage.Text("Trabajo reiniciado al principio.", "Job reset to the beginning."));
         Changed?.Invoke();
     }
 
@@ -778,19 +779,19 @@ public sealed class MachineController : IMachineController
     /// </summary>
     public async Task AutoLevelAsync()
     {
-        if (!IsConnected) { RaiseWarning("Conecta la máquina antes de calibrar."); return; }
+        if (!IsConnected) { RaiseWarning(DiagnosticLanguage.Text("Conecta la máquina antes de calibrar.", "Connect the machine before calibrating.")); return; }
         if (Program == null)
         {
-            RaiseWarning("Carga un G-code antes de calibrar: los puntos se sondean sobre sus trayectorias de corte.");
+            RaiseWarning(DiagnosticLanguage.Text("Carga un G-code antes de calibrar: los puntos se sondean sobre sus trayectorias de corte.", "Load G-code before calibrating: points are probed along the cutting paths."));
             return;
         }
         if (Job is { IsStarted: true, IsFinished: false })
         {
-            RaiseWarning("Detén y reinicia el trabajo antes de calibrar.");
+            RaiseWarning(DiagnosticLanguage.Text("Detén y reinicia el trabajo antes de calibrar.", "Stop and reset the job before calibrating."));
             return;
         }
-        if (ProbeLatch) { RaiseWarning("Sonda en contacto: primero sube Z (Z+)."); return; }
-        if (!TryAcquireActivity()) { RaiseWarning("Hay otra operación en curso."); return; }
+        if (ProbeLatch) { RaiseWarning(DiagnosticLanguage.Text("Sonda en contacto: primero sube Z (Z+).", "Probe in contact: raise Z (Z+) first.")); return; }
+        if (!TryAcquireActivity()) { RaiseWarning(DiagnosticLanguage.Text("Hay otra operación en curso.", "Another operation is in progress.")); return; }
 
         bool resuming = _levelSession != null && ReferenceEquals(_levelSession.Program, Program);
         if (!resuming) _levelSession = null;
@@ -808,21 +809,21 @@ public sealed class MachineController : IMachineController
             {
                 map = _levelSession!.Map;
                 startIndex = _levelSession.NextIndex;
-                RaiseLog($"Continuando la calibración en el punto {startIndex + 1} de {map.ProbePoints.Count} " +
-                         "(se vuelve a tomar la referencia en X0 Y0).");
+                RaiseLog((DiagnosticLanguage.English ? $"Resuming calibration at point {startIndex + 1} of {map.ProbePoints.Count} " : $"Continuando la calibración en el punto {startIndex + 1} de {map.ProbePoints.Count} ") +
+                         DiagnosticLanguage.Text("(se vuelve a tomar la referencia en X0 Y0).", "(the reference at X0 Y0 will be measured again)."));
             }
             else
             {
                 map = ProbePointPlanner.Build(Program, Settings);
                 if (map.ProbePoints.Count == 0)
                 {
-                    RaiseWarning("El programa no tiene movimientos de corte: no hay puntos que sondear.");
+                    RaiseWarning(DiagnosticLanguage.Text("El programa no tiene movimientos de corte: no hay puntos que sondear.", "The program contains no cutting movements: there are no points to probe."));
                     return;
                 }
                 startIndex = 0;
                 _levelSession = new LevelingSession { Map = map, Program = Program };
-                RaiseLog($"Calibración de altura: {map.ProbePoints.Count} puntos, raster {map.RasterMm:F1} mm. " +
-                         "La máquina sondeará sobre las trayectorias de corte (pinza de la sonda al cobre).");
+                RaiseLog((DiagnosticLanguage.English ? $"Height calibration: {map.ProbePoints.Count} points, spacing {map.RasterMm:F1} mm. " : $"Calibración de altura: {map.ProbePoints.Count} puntos, raster {map.RasterMm:F1} mm. ") +
+                         DiagnosticLanguage.Text("La máquina sondeará sobre las trayectorias de corte (pinza de la sonda al cobre).", "The machine will probe along the cutting paths (probe clip attached to copper)."));
             }
             var session = _levelSession!;
             SetSpindleFlag(false);
@@ -844,7 +845,7 @@ public sealed class MachineController : IMachineController
             short r0 = await ProbeDownAsync(descend, "X0 Y0", ct).ConfigureAwait(false);
             ZSteps = 0;
             Changed?.Invoke();
-            RaiseLog("Referencia tomada en X0 Y0; Z0 ajustado al contacto.");
+            RaiseLog(DiagnosticLanguage.Text("Referencia tomada en X0 Y0; Z0 ajustado al contacto.", "Reference measured at X0 Y0; Z0 set at contact."));
 
             // 4) sondear cada punto en el orden del recorrido
             int done = session.Done;
@@ -881,25 +882,25 @@ public sealed class MachineController : IMachineController
             _levelSession = null;
             Leveling = map;
             ApplyLeveling = true;
-            RaiseLog($"Calibración completa: {done} puntos; superficie entre {map.MinOffsetMm:+0.000;-0.000} y " +
-                     $"{map.MaxOffsetMm:+0.000;-0.000} mm respecto a X0 Y0. Se aplicará al trabajo.");
+            RaiseLog((DiagnosticLanguage.English ? $"Calibration complete: {done} points; surface between {map.MinOffsetMm:+0.000;-0.000} and " : $"Calibración completa: {done} puntos; superficie entre {map.MinOffsetMm:+0.000;-0.000} y ") +
+                     (DiagnosticLanguage.English ? $"{map.MaxOffsetMm:+0.000;-0.000} mm relative to X0 Y0. Applied to the job." : $"{map.MaxOffsetMm:+0.000;-0.000} mm respecto a X0 Y0. Se aplicará al trabajo."));
             if (!string.IsNullOrEmpty(Program.FilePath))
             {
                 try
                 {
                     LevelingMapFile.Save(map, LevelingMapFile.PathFor(Program.FilePath));
-                    RaiseLog($"Mapa guardado en {Path.GetFileName(LevelingMapFile.PathFor(Program.FilePath))}.");
+                    RaiseLog((DiagnosticLanguage.English ? $"Map saved to {Path.GetFileName(LevelingMapFile.PathFor(Program.FilePath))}." : $"Mapa guardado en {Path.GetFileName(LevelingMapFile.PathFor(Program.FilePath))}."));
                 }
-                catch (Exception ex) { RaiseLog("No se pudo guardar el mapa: " + ex.Message); }
+                catch (Exception ex) { RaiseLog(DiagnosticLanguage.Text("No se pudo guardar el mapa: ", "Could not save the map: ") + ex.Message); }
             }
         }
         catch (ProbeAbortException ex) { _levelSession = null; RaiseWarning(ex.Message); }
-        catch (OperationCanceledException) { _levelSession = null; RaiseWarning("Calibración cancelada."); }
+        catch (OperationCanceledException) { _levelSession = null; RaiseWarning(DiagnosticLanguage.Text("Calibración cancelada.", "Calibration cancelled.")); }
         catch (MachineTimeoutException)
         {
-            RaiseWarning("La máquina no envió la señal durante la calibración; queda en pausa. " +
-                         "Revisa la conexión (reconecta el USB si hace falta) y pulsa CONTINUAR CALIBRACIÓN " +
-                         "para seguir donde se quedó.");
+            RaiseWarning(DiagnosticLanguage.Text("La máquina no envió la señal durante la calibración; queda en pausa. ", "The machine did not send a signal during calibration; calibration remains paused. ") +
+                         DiagnosticLanguage.Text("Revisa la conexión (reconecta el USB si hace falta) y pulsa CONTINUAR CALIBRACIÓN ", "Check the connection (reconnect USB if necessary) and click CONTINUE CALIBRATION ") +
+                         DiagnosticLanguage.Text("para seguir donde se quedó.", "to resume where it stopped."));
         }
         finally
         {
@@ -925,12 +926,12 @@ public sealed class MachineController : IMachineController
             SetSpindleFlag(false);
             throw new ProbeAbortException(reply.Value.Kind switch
             {
-                MachineNotification.Released => "Máquina liberada con el botón físico; calibración cancelada.",
-                MachineNotification.SpindleOverload => "Husillo sobrecargado; calibración cancelada.",
-                _ => $"Calibración interrumpida por la máquina (respuesta {(byte)reply.Value.Kind}).",
+                MachineNotification.Released => DiagnosticLanguage.Text("Máquina liberada con el botón físico; calibración cancelada.", "Machine released by the physical button; calibration cancelled."),
+                MachineNotification.SpindleOverload => DiagnosticLanguage.Text("Husillo sobrecargado; calibración cancelada.", "Spindle overloaded; calibration cancelled."),
+                _ => (DiagnosticLanguage.English ? $"Calibration interrupted by the machine (response {(byte)reply.Value.Kind})." : $"Calibración interrumpida por la máquina (respuesta {(byte)reply.Value.Kind})."),
             });
         }
-        throw new ProbeAbortException("La sonda sigue en contacto al mover; revisa la pinza y la placa.");
+        throw new ProbeAbortException(DiagnosticLanguage.Text("La sonda sigue en contacto al mover; revisa la pinza y la placa.", "The probe is still in contact during motion; check the clip and board."));
     }
 
     /// <summary>Baja Z con 0x3F hasta el toque y devuelve la Z en pasos reportada por el firmware.</summary>
@@ -938,21 +939,21 @@ public sealed class MachineController : IMachineController
     {
         var reply = await PlannedMoveAsync(Position with { Z = Position.Z - descendSteps }, PacketEncoder.ProbeHeader, ct).ConfigureAwait(false);
         if (reply == null)
-            throw new ProbeAbortException($"La sonda no detectó la placa en {donde} (bajó 10 mm sin contacto). " +
-                                          "Acerca Z a la superficie y revisa la pinza.");
+            throw new ProbeAbortException((DiagnosticLanguage.English ? $"The probe did not detect the board at {donde} (descended 10 mm without contact). " : $"La sonda no detectó la placa en {donde} (bajó 10 mm sin contacto). ") +
+                                          DiagnosticLanguage.Text("Acerca Z a la superficie y revisa la pinza.", "Move Z closer to the surface and check the clip."));
         if (reply.Value.Kind == MachineNotification.ProbeTouch)
             return reply.Value.ProbeZ;
         SetSpindleFlag(false);
         throw new ProbeAbortException(reply.Value.Kind == MachineNotification.Released
-            ? "Máquina liberada con el botón físico; calibración cancelada."
-            : "Husillo sobrecargado; calibración cancelada.");
+            ? DiagnosticLanguage.Text("Máquina liberada con el botón físico; calibración cancelada.", "Machine released by the physical button; calibration cancelled.")
+            : DiagnosticLanguage.Text("Husillo sobrecargado; calibración cancelada.", "Spindle overloaded; calibration cancelled."));
     }
 
     // ---- paro de emergencia ----
 
     public void EmergencyStop()
     {
-        RaiseWarning("PARO DE EMERGENCIA");
+        RaiseWarning(DiagnosticLanguage.Text("PARO DE EMERGENCIA", "EMERGENCY STOP"));
         StopAllJog();
         var old = _estopCts;
         _estopCts = new CancellationTokenSource();

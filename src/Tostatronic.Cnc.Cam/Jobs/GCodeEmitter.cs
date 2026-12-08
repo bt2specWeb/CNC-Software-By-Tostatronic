@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 using System.Text;
 using Clipper2Lib;
@@ -21,10 +22,10 @@ internal static class GCodeEmitter
         g.AppendLine($"( {r.BoardName} - {title} )");
         g.AppendLine(r.OriginNote != null ? $"( {r.OriginNote} )"
             : r.Face == BoardFace.Bottom
-                ? "( mm, GRBL. X0 Y0 = esquina inf-izq vista desde el cobre. Z0 = cobre )"
-                : "( mm, GRBL. X0 Y0 = esquina inf-izq de la placa, cara superior. Z0 = cobre )");
+                ? DiagnosticLanguage.Text("( mm, GRBL. X0 Y0 = esquina inf-izq vista desde el cobre. Z0 = cobre )", "( mm, GRBL. X0 Y0 = lower-left corner viewed from copper. Z0 = copper )")
+                : DiagnosticLanguage.Text("( mm, GRBL. X0 Y0 = esquina inf-izq de la placa, cara superior. Z0 = cobre )", "( mm, GRBL. X0 Y0 = lower-left corner of board, top side. Z0 = copper )"));
         if (r.Rotated)
-            g.AppendLine($"( Placa girada 90 grados: {r.WidthMm.ToString("0.0", Inv)} mm en X por {r.HeightMm.ToString("0.0", Inv)} mm en Y )");
+            g.AppendLine((DiagnosticLanguage.English ? $"( Board rotated 90 degrees: {r.WidthMm.ToString("0.0", Inv)} mm in X by {r.HeightMm.ToString("0.0", Inv)} mm in Y )" : $"( Placa girada 90 grados: {r.WidthMm.ToString("0.0", Inv)} mm en X por {r.HeightMm.ToString("0.0", Inv)} mm en Y )"));
         foreach (var e in extra)
             g.AppendLine($"( {e} )");
         foreach (var note in r.HeaderNotes)
@@ -60,10 +61,10 @@ internal static class GCodeEmitter
     public static string Isolation(CamResult r, CamPreset p)
     {
         var g = new StringBuilder();
-        Header(g, r, "Aislamiento", new[]
+        Header(g, r, DiagnosticLanguage.Text("Aislamiento", "Isolation"), new[]
         {
-            $"V-bit ancho efectivo {p.ToolMm.ToString("0.0##", Inv)} mm, prof {p.DepthMm.ToString("0.0##", Inv)} mm, " +
-            $"{p.Passes} pasadas cada {p.StepMm.ToString("0.0##", Inv)} mm, {p.FeedMmMin} mm/min",
+            (DiagnosticLanguage.English ? $"V-bit effective width {p.ToolMm.ToString("0.0##", Inv)} mm, depth {p.DepthMm.ToString("0.0##", Inv)} mm, " : $"V-bit ancho efectivo {p.ToolMm.ToString("0.0##", Inv)} mm, prof {p.DepthMm.ToString("0.0##", Inv)} mm, ") +
+            (DiagnosticLanguage.English ? $"{p.Passes} passes spaced {p.StepMm.ToString("0.0##", Inv)} mm, {p.FeedMmMin} mm/min" : $"{p.Passes} pasadas cada {p.StepMm.ToString("0.0##", Inv)} mm, {p.FeedMmMin} mm/min"),
         }, p);
         foreach (var ring in r.Isolation)
             CutRing(g, ring, -p.DepthMm, p.FeedMmMin, p);
@@ -75,8 +76,8 @@ internal static class GCodeEmitter
     {
         double zd = -(p.BoardThicknessMm + 0.2);
         var g = new StringBuilder();
-        Header(g, r, $"Barrenos broca {bit.ToString("0.0#", Inv)} mm",
-               new[] { $"{pts.Count} barrenos a {zd.ToString("0.0##", Inv)} mm" }, p);
+        Header(g, r, (DiagnosticLanguage.English ? $"Holes, drill {bit.ToString("0.0#", Inv)} mm" : $"Barrenos broca {bit.ToString("0.0#", Inv)} mm"),
+               new[] { (DiagnosticLanguage.English ? $"{pts.Count} holes to {zd.ToString("0.0##", Inv)} mm" : $"{pts.Count} barrenos a {zd.ToString("0.0##", Inv)} mm") }, p);
         foreach (var pt in pts)
         {
             g.AppendLine($"G0 X{N(pt.x)} Y{N(pt.y)}");
@@ -91,10 +92,10 @@ internal static class GCodeEmitter
     public static string Contour(CamResult r, CamPreset p)
     {
         var g = new StringBuilder();
-        Header(g, r, "Contorno", new[]
+        Header(g, r, DiagnosticLanguage.Text("Contorno", "Outline"), new[]
         {
-            $"Fresa {p.ContourToolMm.ToString("0.0#", Inv)} mm por fuera, " +
-            $"pasadas de {p.ContourStepMm.ToString("0.0##", Inv)} mm, sin pestanas",
+            (DiagnosticLanguage.English ? $"Cutter {p.ContourToolMm.ToString("0.0#", Inv)} mm, outside cut, " : $"Fresa {p.ContourToolMm.ToString("0.0#", Inv)} mm por fuera, ") +
+            (DiagnosticLanguage.English ? $"passes of {p.ContourStepMm.ToString("0.0##", Inv)} mm, without tabs" : $"pasadas de {p.ContourStepMm.ToString("0.0##", Inv)} mm, sin pestanas"),
         }, p);
         var ring = r.Contour;
         g.AppendLine($"G0 Z{N(p.SafeZMm)}");

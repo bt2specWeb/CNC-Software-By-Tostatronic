@@ -20,13 +20,10 @@ internal static class Updater
 
     public static void Check()
     {
-        var url = UpdateXmlUrl;
-#if DEBUG
-        // Al correr desde el código no se ofrece el instalador, salvo que se esté probando la actualización.
-        var test = Environment.GetEnvironmentVariable("TOSTATRONIC_CNC_UPDATE_XML");
-        if (string.IsNullOrWhiteSpace(test)) return;
-        url = test;
-#endif
+        // Localised preview: do not install upstream releases over this build.
+        // Set a trusted fork-specific manifest explicitly when testing updates.
+        var url = Environment.GetEnvironmentVariable("TOSTATRONIC_CNC_UPDATE_XML");
+        if (string.IsNullOrWhiteSpace(url)) return;
         try
         {
             // El instalador es por usuario (sin permisos de administrador).

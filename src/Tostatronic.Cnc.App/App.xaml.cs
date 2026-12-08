@@ -10,6 +10,15 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         StartupArgs = e.Args;
+        LanguageSettings.Initialize();
+        Tostatronic.Cnc.Core.DiagnosticLanguage.English = LanguageSettings.English;
+        if (!LanguageSettings.English)
+        {
+            Resources.MergedDictionaries[0] = new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/Localization/Strings.es.xaml", UriKind.Absolute)
+            };
+        }
         base.OnStartup(e);
     }
 }

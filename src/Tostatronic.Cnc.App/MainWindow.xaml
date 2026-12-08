@@ -22,26 +22,26 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Máquina:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock Text="{DynamicResource Ui_Machine_789a8197}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                 <ComboBox Width="146" ItemsSource="{Binding MachineKinds}" SelectedIndex="{Binding MachineKindIndex}"
                           IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"
-                          ToolTip="Wegstr, o cualquier CNC con firmware GRBL 1.1 (3018 y similares). Se cambia con la máquina desconectada.">
+                          ToolTip="{DynamicResource Ui_Wegstr_or_any_CNC_running_GRBL_1_1_3018_and__afa4e779}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <TextBlock Text="Puerto:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                <TextBlock Text="{DynamicResource Ui_Port_dce2251a}" VerticalAlignment="Center" Margin="12,0,6,0"/>
                 <ComboBox Width="92" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}"
                           DropDownOpened="Ports_DropDownOpened" IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Content="Buscar" Margin="8,0,0,0" Command="{Binding SearchCommand}"
+                <Button Content="{DynamicResource Ui_Find_a62405e2}" Margin="8,0,0,0" Command="{Binding SearchCommand}"
                         IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"/>
                 <Button Content="{Binding ConnectText}" Margin="8,0,0,0" Style="{StaticResource AccentButton}"
                         Command="{Binding ConnectCommand}"/>
-                <CheckBox Content="Simulación" Margin="12,0,0,0" ToolTip="Probar la aplicación sin máquina conectada"
+                <CheckBox Content="{DynamicResource Ui_Simulation_36781639}" Margin="12,0,0,0" ToolTip="{DynamicResource Ui_Test_the_application_without_a_connected_mac_4f66bf21}"
                           IsChecked="{Binding SimulationMode}"
                           IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}"/>
 
@@ -61,7 +61,7 @@
                 </Ellipse>
                 <TextBlock Text="{Binding StatusText}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
-            <Button Grid.Column="2" Content="⬛ PARO DE EMERGENCIA" Style="{StaticResource EStopButton}"
+            <Button Grid.Column="2" Content="{DynamicResource Ui_EMERGENCY_STOP_b1792df7}" Style="{StaticResource EStopButton}"
                     Padding="18,10" Command="{Binding EStopCommand}"/>
         </Grid>
 
@@ -76,7 +76,7 @@
             <StackPanel Grid.Column="0" Margin="0,0,10,0">
                 <Border Style="{StaticResource PanelStyle}">
                     <StackPanel>
-                        <TextBlock Text="POSICIÓN DE TRABAJO (mm)" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{DynamicResource Ui_WORK_POSITION_mm_2fede7af}" Style="{StaticResource PanelTitle}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -88,21 +88,21 @@
                             </Grid.RowDefinitions>
                             <TextBlock Text="X" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock Grid.Column="1" Text="{Binding XText}" Style="{StaticResource DroText}"/>
-                            <Button Grid.Column="2" Content="0" Width="34" Height="30" Margin="12,2,0,2" Command="{Binding ZeroXCommand}" ToolTip="Fijar X0 aquí"/>
+                            <Button Grid.Column="2" Content="0" Width="34" Height="30" Margin="12,2,0,2" Command="{Binding ZeroXCommand}" ToolTip="{DynamicResource Ui_Set_X0_here_555f905a}"/>
                             <TextBlock Grid.Row="1" Text="Y" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding YText}" Style="{StaticResource DroText}"/>
-                            <Button Grid.Row="1" Grid.Column="2" Content="0" Width="34" Height="30" Margin="12,2,0,2" Command="{Binding ZeroYCommand}" ToolTip="Fijar Y0 aquí"/>
+                            <Button Grid.Row="1" Grid.Column="2" Content="0" Width="34" Height="30" Margin="12,2,0,2" Command="{Binding ZeroYCommand}" ToolTip="{DynamicResource Ui_Set_Y0_here_28d4ec73}"/>
                             <TextBlock Grid.Row="2" Text="Z" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ZText}" Style="{StaticResource DroText}"/>
-                            <Button Grid.Row="2" Grid.Column="2" Content="0" Width="34" Height="30" Margin="12,2,0,2" Command="{Binding ZeroZCommand}" ToolTip="Fijar Z0 aquí"/>
+                            <Button Grid.Row="2" Grid.Column="2" Content="0" Width="34" Height="30" Margin="12,2,0,2" Command="{Binding ZeroZCommand}" ToolTip="{DynamicResource Ui_Set_Z0_here_aba0be02}"/>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Cero X Y Z" Command="{Binding ZeroAllCommand}"/>
-                            <Button Content="IR A CERO" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding GoZeroCommand}"/>
-                            <Button Content="🔓 Desbloquear" Margin="8,0,0,0" Command="{Binding UnlockCommand}"
+                            <Button Content="{DynamicResource Ui_Zero_X_Y_Z_ff709701}" Command="{Binding ZeroAllCommand}"/>
+                            <Button Content="{DynamicResource Ui_GO_TO_ZERO_0129d42f}" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding GoZeroCommand}"/>
+                            <Button Content="{DynamicResource Ui_Unlock_0c95cdc5}" Margin="8,0,0,0" Command="{Binding UnlockCommand}"
                                     Visibility="{Binding IsGrbl, Converter={StaticResource BoolToVis}}"
-                                    ToolTip="Quita el bloqueo de alarma de GRBL ($X). Si la máquina chocó o se reinició en movimiento, vuelve a fijar los ceros."/>
-                            <TextBlock Text="⚠ sonda en contacto: sube Z+" Foreground="{StaticResource WarnBrush}"
+                                    ToolTip="{DynamicResource Ui_Clear_the_GRBL_alarm_lock_X_If_the_machine_c_662335d8}"/>
+                            <TextBlock Text="{DynamicResource Ui_probe_contact_raise_Z_df5d8493}" Foreground="{StaticResource WarnBrush}"
                                        VerticalAlignment="Center" Margin="12,0,0,0"
                                        Visibility="{Binding ProbeLatch, Converter={StaticResource BoolToVis}}"/>
                         </StackPanel>
@@ -111,7 +111,7 @@
 
                 <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0">
                     <StackPanel>
-                        <TextBlock Text="IR A POSICIÓN (mm)" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{DynamicResource Ui_GO_TO_POSITION_mm_5ae1e03a}" Style="{StaticResource PanelTitle}"/>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -128,31 +128,31 @@
                             <TextBox Grid.Column="1" Text="{Binding TargetX, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Height="28">
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding GoToXCommand}"/></TextBox.InputBindings>
                             </TextBox>
-                            <Button Grid.Column="2" Content="Ir" Width="34" Height="28" Margin="4,0,12,0" Command="{Binding GoToXCommand}" ToolTip="Mover solo X"/>
+                            <Button Grid.Column="2" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Margin="4,0,12,0" Command="{Binding GoToXCommand}" ToolTip="{DynamicResource Ui_Move_X_only_4badf7c6}"/>
                             <TextBlock Grid.Column="3" Text="Y" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                             <TextBox Grid.Column="4" Text="{Binding TargetY, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Height="28">
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding GoToYCommand}"/></TextBox.InputBindings>
                             </TextBox>
-                            <Button Grid.Column="5" Content="Ir" Width="34" Height="28" Margin="4,0,12,0" Command="{Binding GoToYCommand}" ToolTip="Mover solo Y"/>
+                            <Button Grid.Column="5" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Margin="4,0,12,0" Command="{Binding GoToYCommand}" ToolTip="{DynamicResource Ui_Move_Y_only_b2d55d01}"/>
                             <TextBlock Grid.Column="6" Text="Z" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                             <TextBox Grid.Column="7" Text="{Binding TargetZ, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Height="28">
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding GoToZCommand}"/></TextBox.InputBindings>
                             </TextBox>
-                            <Button Grid.Column="8" Content="Ir" Width="34" Height="28" Margin="4,0,0,0" Command="{Binding GoToZCommand}" ToolTip="Mover solo Z"/>
+                            <Button Grid.Column="8" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Margin="4,0,0,0" Command="{Binding GoToZCommand}" ToolTip="{DynamicResource Ui_Move_Z_only_21d77b2d}"/>
                         </Grid>
                         <DockPanel Margin="0,8,0,0">
-                            <Button DockPanel.Dock="Right" Content="Ir a X Y Z" Style="{StaticResource AccentButton}"
-                                    Command="{Binding GoToXyzCommand}" ToolTip="Mueve los ejes con valor; si Z baja, la deja al final"/>
-                            <CheckBox Content="Relativo (mover esa distancia)" VerticalAlignment="Center"
+                            <Button DockPanel.Dock="Right" Content="{DynamicResource Ui_Go_to_X_Y_Z_f34f8a90}" Style="{StaticResource AccentButton}"
+                                    Command="{Binding GoToXyzCommand}" ToolTip="{DynamicResource Ui_Move_the_axes_with_values_entered_if_Z_is_de_94c550d7}"/>
+                            <CheckBox Content="{DynamicResource Ui_Relative_move_by_distance_f3f0339a}" VerticalAlignment="Center"
                                       IsChecked="{Binding MoveRelative}"
-                                      ToolTip="Sin marcar: va a la coordenada de trabajo escrita. Marcado: se desplaza esos mm desde donde está (negativo = hacia atrás)."/>
+                                      ToolTip="{DynamicResource Ui_Unchecked_move_to_the_entered_work_coordinat_ae597249}"/>
                         </DockPanel>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0">
                     <StackPanel>
-                        <TextBlock Text="CONTROL MANUAL" Style="{StaticResource PanelTitle}"/>
+                        <TextBlock Text="{DynamicResource Ui_MANUAL_CONTROL_233073ce}" Style="{StaticResource PanelTitle}"/>
                         <Grid HorizontalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
@@ -179,8 +179,8 @@
                         </Grid>
 
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Center">
-                            <TextBlock Text="Paso:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedBrush}"/>
-                            <RadioButton Content="Continuo" IsChecked="True" Checked="Step_Checked" Tag=""/>
+                            <TextBlock Text="{DynamicResource Ui_Step_8f6d3437}" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedBrush}"/>
+                            <RadioButton Content="{DynamicResource Ui_Continuous_e7b94b15}" IsChecked="True" Checked="Step_Checked" Tag=""/>
                             <RadioButton Content="0.01" Checked="Step_Checked" Tag="0.01"/>
                             <RadioButton Content="0.1" Checked="Step_Checked" Tag="0.1"/>
                             <RadioButton Content="1" Checked="Step_Checked" Tag="1"/>
@@ -193,7 +193,7 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Velocidad:" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                            <TextBlock Text="{DynamicResource Ui_Speed_0f3ae0ba}" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
                             <Slider Grid.Column="1" Minimum="10" Maximum="100" Margin="10,0"
                                     Value="{Binding SpeedPercent}" VerticalAlignment="Center"
                                     SmallChange="5" LargeChange="20"/>
@@ -214,7 +214,7 @@
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <TextBlock Text="Teclas: ← → X · ↑ ↓ Y · Re Pág / Av Pág Z" FontSize="11"
+                        <TextBlock Text="{DynamicResource Ui_Keys_X_Y_Page_Up_Page_Down_Z_5e0cdce2}" FontSize="11"
                                    Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
@@ -223,11 +223,11 @@
             <!-- columna derecha: trabajo de G-code -->
             <Border Grid.Column="1" Style="{StaticResource PanelStyle}" VerticalAlignment="Stretch">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="TRABAJO (G-CODE)" Style="{StaticResource PanelTitle}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{DynamicResource Ui_JOB_G_CODE_a9ef3c98}" Style="{StaticResource PanelTitle}"/>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
-                        <Button Content="Cargar G-code…" Command="{Binding LoadCommand}"/>
-                        <Button Content="PCB desde Gerber…" Margin="8,0,0,0" Click="OpenCam_Click"/>
-                        <Button Content="Repaso de pistas…" Margin="8,0,0,0" Click="OpenRepaso_Click" ToolTip="Volver a fresar solo los anillos o zonas que no salieron bien"/>
+                        <Button Content="{DynamicResource Ui_Load_G_code_33da25ea}" Command="{Binding LoadCommand}"/>
+                        <Button Content="{DynamicResource Ui_PCB_from_Gerber_c1354461}" Margin="8,0,0,0" Click="OpenCam_Click"/>
+                        <Button Content="{DynamicResource Ui_Trace_remilling_479643bd}" Margin="8,0,0,0" Click="OpenRepaso_Click" ToolTip="{DynamicResource Ui_Remill_only_the_isolation_paths_or_areas_tha_a3ef445a}"/>
                         <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold"/>
                     </StackPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding FileInfo}" Foreground="{StaticResource MutedBrush}"
@@ -248,28 +248,28 @@
                     </Grid>
 
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,16,0,0" HorizontalAlignment="Center">
-                        <Button Content="▶ INICIO" Width="120" Height="46" FontSize="15" FontWeight="Bold"
+                        <Button Content="{DynamicResource Ui_START_c2584e36}" Width="120" Height="46" FontSize="15" FontWeight="Bold"
                                 Style="{StaticResource AccentButton}" Command="{Binding StartCommand}"/>
-                        <Button Content="⏸ PAUSA" Width="110" Height="46" FontSize="15" Margin="10,0,0,0" Command="{Binding PauseCommand}"/>
-                        <Button Content="⏹ PARADA" Width="110" Height="46" FontSize="15" Margin="10,0,0,0" Command="{Binding StopJobCommand}"/>
-                        <Button Content="⟲ Reiniciar" Width="100" Height="46" Margin="10,0,0,0" Command="{Binding RewindCommand}"/>
+                        <Button Content="{DynamicResource Ui_PAUSE_79f2496e}" Width="110" Height="46" FontSize="15" Margin="10,0,0,0" Command="{Binding PauseCommand}"/>
+                        <Button Content="{DynamicResource Ui_STOP_e3e2d834}" Width="110" Height="46" FontSize="15" Margin="10,0,0,0" Command="{Binding StopJobCommand}"/>
+                        <Button Content="{DynamicResource Ui_Reset_e30a3158}" Width="100" Height="46" Margin="10,0,0,0" Command="{Binding RewindCommand}"/>
                     </StackPanel>
 
                     <!-- calibración de altura -->
                     <Border DockPanel.Dock="Top" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0"
                             Margin="0,16,0,0" Padding="0,10,0,0">
                         <StackPanel>
-                            <TextBlock Text="CALIBRACIÓN DE ALTURA" Style="{StaticResource PanelTitle}"/>
+                            <TextBlock Text="{DynamicResource Ui_HEIGHT_CALIBRATION_53c64447}" Style="{StaticResource PanelTitle}"/>
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="{Binding AutoLevelText}" Height="36" Command="{Binding AutoLevelCommand}"
                                         IsEnabled="{Binding IsCalibrating, Converter={StaticResource Inverse}}"
-                                        ToolTip="Sondea la placa sobre las trayectorias de corte del G-code cargado (pinza de la sonda al cobre). Deja Z a pocos mm de la superficie: la sonda baja máximo 10 mm por punto. El contacto en X0 Y0 redefine Z0."/>
-                                <TextBlock Text="Puntos cada" VerticalAlignment="Center" Margin="14,0,6,0" Foreground="{StaticResource MutedBrush}"/>
+                                        ToolTip="{DynamicResource Ui_Probe_the_board_along_the_loaded_G_code_cutt_90da4dc7}"/>
+                                <TextBlock Text="{DynamicResource Ui_Probe_spacing_2a0d5798}" VerticalAlignment="Center" Margin="14,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                                 <ComboBox Width="58" ItemsSource="{Binding RasterOptions}" SelectedItem="{Binding AutoLevelRasterMm}"
                                           IsEnabled="{Binding CanChangeRaster}" VerticalAlignment="Center"
-                                          ToolTip="Separación entre puntos de sondeo. Más separación = calibración más rápida; la altura entre puntos se interpola. Para una placa razonablemente plana, 3–4 mm."/>
+                                          ToolTip="{DynamicResource Ui_Spacing_between_probe_points_Wider_spacing_s_2d900a04}"/>
                                 <TextBlock Text="mm" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{StaticResource MutedBrush}"/>
-                                <CheckBox Content="Aplicar al trabajo" Margin="14,0,0,0"
+                                <CheckBox Content="{DynamicResource Ui_Apply_to_job_306fe2b1}" Margin="14,0,0,0"
                                           IsChecked="{Binding ApplyLeveling}"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -305,7 +305,7 @@
                     <!-- vista en vivo de la trayectoria -->
                     <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1" CornerRadius="4"
                             Margin="0,12,0,0" MinHeight="150"
-                            ToolTip="Arrastrar mueve · rueda hace zoom · doble clic ajusta">
+                            ToolTip="{DynamicResource Ui_Drag_to_pan_wheel_to_zoom_double_click_to_fi_48a8b502}">
                         <local:JobCanvas x:Name="JobView"/>
                     </Border>
                 </DockPanel>
@@ -316,18 +316,28 @@
         <Border Grid.Row="2" Style="{StaticResource PanelStyle}" Margin="0,10,0,0">
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <TextBlock Text="CONSOLA" Style="{StaticResource PanelTitle}" Margin="0"/>
-                    <CheckBox Content="tráfico detallado (TX/RX)" HorizontalAlignment="Right"
-                              IsChecked="{Binding DetailedLog}" FontSize="11"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox Content="{DynamicResource Ui_Detailed_traffic_TX_RX_78f93313}"
+                                  IsChecked="{Binding DetailedLog}" FontSize="11" Margin="0,0,12,0"/>
+                        <TextBlock Text="Language / Idioma" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <ComboBox x:Name="LanguageChoice" Width="100"
+                                  IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}">
+                            <ComboBoxItem Content="English"/>
+                            <ComboBoxItem Content="Español"/>
+                        </ComboBox>
+                        <Button Content="{DynamicResource Ui_SaveLanguage}" Click="SaveLanguage_Click"
+                                IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Text="{DynamicResource Ui_CONSOLE_f44e40f1}" Style="{StaticResource PanelTitle}" Margin="0"/>
                 </DockPanel>
                 <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0"
                            Visibility="{Binding IsGrbl, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="GRBL »" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
-                    <Button DockPanel.Dock="Right" Content="Enviar" Height="26" Padding="10,0" Margin="6,0,0,0"
+                    <Button DockPanel.Dock="Right" Content="{DynamicResource Ui_Send_a91a9551}" Height="26" Padding="10,0" Margin="6,0,0,0"
                             Command="{Binding SendConsoleCommand}"/>
                     <TextBox Text="{Binding ConsoleCommand, UpdateSourceTrigger=PropertyChanged}" Height="26"
                              VerticalContentAlignment="Center" FontFamily="Consolas"
-                             ToolTip="Comando para GRBL: $$ (ver ajustes), $H (homing), $X (desbloquear), $32=0, o cualquier línea de G-code. Enter lo envía.">
+                             ToolTip="{DynamicResource Ui_GRBL_command_view_settings_H_home_X_unlock_3_2984b1d6}">
                         <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding SendConsoleCommand}"/></TextBox.InputBindings>
                     </TextBox>
                 </DockPanel>

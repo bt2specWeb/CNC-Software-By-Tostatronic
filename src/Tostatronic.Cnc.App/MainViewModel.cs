@@ -19,7 +19,7 @@ public partial class MainViewModel : ObservableObject
     public IMachineController Machine { get; private set; }
 
     /// <summary>Tipos de máquina del selector, en el orden de <see cref="MachineKind"/>.</summary>
-    public string[] MachineKinds { get; } = { "Wegstr", "GRBL 1.1 (genérica)" };
+    public string[] MachineKinds { get; } = { "Wegstr", Ui.Text("GRBL 1.1 (genérica)", "GRBL 1.1 (generic)") };
     [ObservableProperty] private int machineKindIndex;
     /// <summary>La máquina es un GRBL: se muestran el desbloqueo y la línea de comandos.</summary>
     [ObservableProperty] private bool isGrbl;
@@ -34,15 +34,15 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string? selectedPort;
     [ObservableProperty] private bool simulationMode;
     [ObservableProperty] private bool isConnected;
-    [ObservableProperty] private string statusText = "sin conexión";
-    [ObservableProperty] private string connectText = "Conectar";
+    [ObservableProperty] private string statusText = Ui.Text("sin conexión", "disconnected");
+    [ObservableProperty] private string connectText = Ui.Text("Conectar", "Connect");
     [ObservableProperty] private string xText = "+0.000";
     [ObservableProperty] private string yText = "+0.000";
     [ObservableProperty] private string zText = "+0.000";
     [ObservableProperty] private bool spindleOn;
     [ObservableProperty] private double speedPercent = 100;
     [ObservableProperty] private string speedText = "100 %";
-    [ObservableProperty] private string fileName = "(sin archivo)";
+    [ObservableProperty] private string fileName = Ui.Text("(sin archivo)", "(no file)");
     [ObservableProperty] private string fileInfo = "";
     [ObservableProperty] private double progress;
     [ObservableProperty] private string progressText = "";
@@ -51,10 +51,10 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool detailedLog;
     [ObservableProperty] private string lastWarning = "";
     [ObservableProperty] private bool probeLatch;
-    [ObservableProperty] private string levelingText = "sin calibrar";
+    [ObservableProperty] private string levelingText = Ui.Text("sin calibrar", "not calibrated");
     [ObservableProperty] private bool applyLeveling;
     [ObservableProperty] private bool isCalibrating;
-    [ObservableProperty] private string autoLevelText = "📐 CALIBRAR ALTURA";
+    [ObservableProperty] private string autoLevelText = Ui.Text("📐 CALIBRAR ALTURA", "📐 CALIBRATE HEIGHT");
 
     [ObservableProperty] private double autoLevelRasterMm;
     [ObservableProperty] private bool canChangeRaster = true;
@@ -113,7 +113,7 @@ public partial class MainViewModel : ObservableObject
         AddConsole((outgoing ? "TX " : "RX ") + text);
     }
     private void OnLevelingProgress(int done, int total, double mm) => _dispatcher.BeginInvoke(() =>
-        LevelingText = $"sondeo {done}/{total} · {mm:+0.000;-0.000} mm");
+        LevelingText = (Ui.English ? $"probing {done}/{total} · {mm:+0.000;-0.000} mm" : $"sondeo {done}/{total} · {mm:+0.000;-0.000} mm"));
 
     private void Attach(IMachineController m)
     {
@@ -153,7 +153,7 @@ public partial class MainViewModel : ObservableObject
 
         settings.MachineKind = kind;
         try { settings.Save(); }
-        catch (Exception ex) { AddConsole("⚠ No se pudo guardar el ajuste: " + ex.Message); }
+        catch (Exception ex) { AddConsole(Ui.Text("⚠ No se pudo guardar el ajuste: ", "⚠ Could not save the setting: ") + ex.Message); }
 
         Machine = MachineFactory.Create(settings);
         Attach(Machine);
@@ -162,14 +162,14 @@ public partial class MainViewModel : ObservableObject
         IsGrbl = kind == MachineKind.Grbl;
         OnPropertyChanged(nameof(Machine));
         AddConsole(kind == MachineKind.Grbl
-            ? $"Máquina: CNC genérica con GRBL 1.1 ({settings.GrblBaudRate} baudios)."
-            : "Máquina: Wegstr.");
+            ? (Ui.English ? $"Machine: generic CNC with GRBL 1.1 ({settings.GrblBaudRate} baud)." : $"Máquina: CNC genérica con GRBL 1.1 ({settings.GrblBaudRate} baudios).")
+            : Ui.Text("Máquina: Wegstr.", "Machine: Wegstr."));
 
         if (!string.IsNullOrEmpty(path) && File.Exists(path))
             LoadProgramFromPath(path);
         else
         {
-            FileName = "(sin archivo)";
+            FileName = Ui.Text("(sin archivo)", "(no file)");
             FileInfo = "";
             UpdateProbeEstimate();
             ProgramChanged?.Invoke();
@@ -187,7 +187,7 @@ public partial class MainViewModel : ObservableObject
         if (cmd.Length == 0) return;
         if (!Machine.IsConnected)
         {
-            LastWarning = "Conecta la máquina antes de mandar comandos.";
+            LastWarning = Ui.Text("Conecta la máquina antes de mandar comandos.", "Connect the machine before sending commands.");
             return;
         }
         ConsoleCommand = "";
@@ -211,7 +211,7 @@ public partial class MainViewModel : ObservableObject
         if (value <= 0) return;
         Machine.Settings.AutoLevelRasterMm = value;
         try { Machine.Settings.Save(); }
-        catch (Exception ex) { AddConsole("⚠ No se pudo guardar el ajuste: " + ex.Message); }
+        catch (Exception ex) { AddConsole(Ui.Text("⚠ No se pudo guardar el ajuste: ", "⚠ Could not save the setting: ") + ex.Message); }
         UpdateProbeEstimate();
     }
 
@@ -223,13 +223,13 @@ public partial class MainViewModel : ObservableObject
         try
         {
             int n = ProbePointPlanner.Build(program, Machine.Settings).ProbePoints.Count;
-            if (n == 0) { ProbeEstimateText = "sin cortes que sondear"; return; }
+            if (n == 0) { ProbeEstimateText = Ui.Text("sin cortes que sondear", "no cuts to probe"); return; }
             // Wegstr: 1.15–1.55 s por punto, medido con su software (2026-10-21).
             // GRBL: depende del avance de sondeo; con 60 mm/min y 1 mm de subida, 2.5–4 s.
             bool grbl = Machine.Kind == MachineKind.Grbl;
             int lo = Math.Max(1, (int)Math.Round(n * (grbl ? 2.5 : 1.15) / 60));
             int hi = Math.Max(lo, (int)Math.Ceiling(n * (grbl ? 4.0 : 1.55) / 60));
-            ProbeEstimateText = lo == hi ? $"{n} puntos · ≈ {lo} min" : $"{n} puntos · ≈ {lo}–{hi} min";
+            ProbeEstimateText = lo == hi ? (Ui.English ? $"{n} points · ≈ {lo} min" : $"{n} puntos · ≈ {lo} min") : (Ui.English ? $"{n} points · ≈ {lo}–{hi} min" : $"{n} puntos · ≈ {lo}–{hi} min");
         }
         catch (Exception)
         {
@@ -253,8 +253,8 @@ public partial class MainViewModel : ObservableObject
     private void RefreshFromMachine()
     {
         IsConnected = Machine.IsConnected;
-        ConnectText = IsConnected ? "Desconectar" : "Conectar";
-        StatusText = Machine.Status.Texto() + (Machine.SimulationMode && IsConnected ? "  ·  SIMULACIÓN" : "");
+        ConnectText = IsConnected ? Ui.Text("Desconectar", "Disconnect") : Ui.Text("Conectar", "Connect");
+        StatusText = Ui.Status(Machine.Status) + (Machine.SimulationMode && IsConnected ? Ui.Text("  ·  SIMULACIÓN", "  ·  SIMULATION") : "");
         XText = Machine.Xmm.ToString("+0.000;-0.000");
         YText = Machine.Ymm.ToString("+0.000;-0.000");
         ZText = Machine.Zmm.ToString("+0.000;-0.000");
@@ -263,12 +263,12 @@ public partial class MainViewModel : ObservableObject
         IsCalibrating = Machine.Status == MachineStatus.Calibrando;
         // la calibración en curso o pausada ya tiene su rejilla: no se cambia a medias
         CanChangeRaster = !IsCalibrating && !Machine.HasPausedCalibration;
-        AutoLevelText = Machine.HasPausedCalibration ? "📐 CONTINUAR CALIBRACIÓN" : "📐 CALIBRAR ALTURA";
+        AutoLevelText = Machine.HasPausedCalibration ? Ui.Text("📐 CONTINUAR CALIBRACIÓN", "📐 CONTINUE CALIBRATION") : Ui.Text("📐 CALIBRAR ALTURA", "📐 CALIBRATE HEIGHT");
         ApplyLeveling = Machine.ApplyLeveling;
         if (!IsCalibrating)
             LevelingText = Machine.Leveling is { HasOffsets: true } lv
-                ? $"{lv.OffsetCount} puntos · {lv.MinOffsetMm:+0.000;-0.000} … {lv.MaxOffsetMm:+0.000;-0.000} mm"
-                : "sin calibrar";
+                ? (Ui.English ? $"{lv.OffsetCount} points · {lv.MinOffsetMm:+0.000;-0.000} … {lv.MaxOffsetMm:+0.000;-0.000} mm" : $"{lv.OffsetCount} puntos · {lv.MinOffsetMm:+0.000;-0.000} … {lv.MaxOffsetMm:+0.000;-0.000} mm")
+                : Ui.Text("sin calibrar", "not calibrated");
         RefreshJobInfo();
     }
 
@@ -286,7 +286,7 @@ public partial class MainViewModel : ObservableObject
         Progress = job.ProgressPercent;
         ProgressText = $"{job.ProgressPercent:F0} %";
         CurrentLineText = job.CurrentSourceLine > 0
-            ? $"Línea {job.CurrentSourceLine}: {job.CurrentLineText}"
+            ? (Ui.English ? $"Line {job.CurrentSourceLine}: {job.CurrentLineText}" : $"Línea {job.CurrentSourceLine}: {job.CurrentLineText}")
             : "";
         ElapsedText = job.Elapsed.ToString(@"hh\:mm\:ss");
     }
@@ -306,7 +306,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (SimulationMode)
         {
-            AddConsole("Modo simulación activo: no hace falta buscar, solo Conectar.");
+            AddConsole(Ui.Text("Modo simulación activo: no hace falta buscar, solo Conectar.", "Simulation mode active: no need to search, just Connect."));
             return;
         }
         RefreshPorts();
@@ -334,8 +334,8 @@ public partial class MainViewModel : ObservableObject
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Cargar G-code",
-            Filter = "G-code (*.nc;*.gcode;*.ngc;*.tap;*.txt)|*.nc;*.gcode;*.ngc;*.tap;*.txt|Todos (*.*)|*.*",
+            Title = Ui.Text("Cargar G-code", "Load G-code"),
+            Filter = Ui.Text("G-code (*.nc;*.gcode;*.ngc;*.tap;*.txt)|*.nc;*.gcode;*.ngc;*.tap;*.txt|Todos (*.*)|*.*", "G-code (*.nc;*.gcode;*.ngc;*.tap;*.txt)|*.nc;*.gcode;*.ngc;*.tap;*.txt|All files (*.*)|*.*"),
         };
         if (dlg.ShowDialog() != true) return;
         LoadProgramFromPath(dlg.FileName);
@@ -349,7 +349,7 @@ public partial class MainViewModel : ObservableObject
             Machine.LoadProgram(path);
             FileName = Path.GetFileName(path);
             var p = Machine.Program!;
-            FileInfo = $"{p.RawLines.Count} líneas · X {p.MinX:F1}…{p.MaxX:F1} · Y {p.MinY:F1}…{p.MaxY:F1} · Z mín {p.MinZ:F2} mm";
+            FileInfo = (Ui.English ? $"{p.RawLines.Count} lines · X {p.MinX:F1}…{p.MaxX:F1} · Y {p.MinY:F1}…{p.MaxY:F1} · Z min {p.MinZ:F2} mm" : $"{p.RawLines.Count} líneas · X {p.MinX:F1}…{p.MaxX:F1} · Y {p.MinY:F1}…{p.MaxY:F1} · Z mín {p.MinZ:F2} mm");
             UpdateProbeEstimate();
             ProgramChanged?.Invoke();
         }
@@ -393,7 +393,7 @@ public partial class MainViewModel : ObservableObject
             return;
         if (vx == null && vy == null && vz == null)
         {
-            LastWarning = "Escribe un valor en mm para X, Y o Z.";
+            LastWarning = Ui.Text("Escribe un valor en mm para X, Y o Z.", "Enter a value in mm for X, Y or Z.");
             return;
         }
         await Machine.MoveToAsync(vx, vy, vz, MoveRelative);
@@ -411,7 +411,7 @@ public partial class MainViewModel : ObservableObject
             value = v;
             return true;
         }
-        LastWarning = $"Valor de {axis} no válido: \"{text}\".";
+        LastWarning = (Ui.English ? $"Invalid {axis} value: \"{text}\"." : $"Valor de {axis} no válido: \"{text}\".");
         return false;
     }
 

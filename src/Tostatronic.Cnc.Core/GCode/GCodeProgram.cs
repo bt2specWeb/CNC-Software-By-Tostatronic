@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.GCode;
 
 /// <summary>Un archivo de G-code cargado: líneas crudas + parseo y validación completos.</summary>
@@ -44,7 +45,7 @@ public sealed class GCodeProgram
                 lines.Add(line);
         }
         if (lines.Count == 0)
-            throw new GCodeException("El archivo no contiene movimientos ni comandos.", 0, name);
+            throw new GCodeException(DiagnosticLanguage.Text("El archivo no contiene movimientos ni comandos.", "The file contains no movements or commands."), 0, name);
         return new GCodeProgram(name, path, raw, lines);
     }
 

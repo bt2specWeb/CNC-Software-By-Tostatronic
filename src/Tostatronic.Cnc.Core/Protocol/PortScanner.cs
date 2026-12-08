@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.Protocol;
 
 /// <summary>
@@ -38,7 +39,7 @@ public static class PortScanner
         foreach (var name in portNames)
         {
             ct.ThrowIfCancellationRequested();
-            log?.Invoke($"Probando puerto {name}...");
+            log?.Invoke((DiagnosticLanguage.English ? $"Testing port {name}..." : $"Probando puerto {name}..."));
             ISerialLink? link = null;
             try
             {
@@ -47,7 +48,7 @@ public static class PortScanner
                 var reply = await ProbePortAsync(link, 500, ct).ConfigureAwait(false);
                 if (reply != null)
                 {
-                    log?.Invoke($"Wegstr encontrada en {name} (respuesta {(byte)reply.Value.Kind}).");
+                    log?.Invoke((DiagnosticLanguage.English ? $"Wegstr found on {name} (response {(byte)reply.Value.Kind})." : $"Wegstr encontrada en {name} (respuesta {(byte)reply.Value.Kind})."));
                     return name;
                 }
             }
@@ -64,7 +65,7 @@ public static class PortScanner
                 link?.Dispose();
             }
         }
-        log?.Invoke("No se encontró la máquina en ningún puerto.");
+        log?.Invoke(DiagnosticLanguage.Text("No se encontró la máquina en ningún puerto.", "The machine was not found on any port."));
         return null;
     }
 }

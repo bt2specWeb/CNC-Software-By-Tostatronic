@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 using System.Text;
 
@@ -21,7 +22,7 @@ public sealed class GrblErrorException : Exception
     public int Code { get; }
     public string Line { get; }
     public GrblErrorException(int code, string line)
-        : base($"GRBL rechazó \"{line}\": error {code} ({GrblMessages.Error(code)}).")
+        : base((DiagnosticLanguage.English ? $"GRBL rejected \"{line}\": error {code} ({GrblMessages.Error(code)})." : $"GRBL rechazó \"{line}\": error {code} ({GrblMessages.Error(code)})."))
     {
         Code = code;
         Line = line;
@@ -32,46 +33,46 @@ public sealed class GrblErrorException : Exception
 public sealed class GrblAlarmException : Exception
 {
     public int Code { get; }
-    public GrblAlarmException(int code) : base($"GRBL en alarma {code}: {GrblMessages.Alarm(code)}.") => Code = code;
+    public GrblAlarmException(int code) : base((DiagnosticLanguage.English ? $"GRBL alarm {code}: {GrblMessages.Alarm(code)}." : $"GRBL en alarma {code}: {GrblMessages.Alarm(code)}.")) => Code = code;
 }
 
 /// <summary>GRBL se reinició (mensaje de bienvenida) mientras se esperaba una respuesta.</summary>
 public sealed class GrblResetException : Exception
 {
-    public GrblResetException() : base("GRBL se reinició.") { }
+    public GrblResetException() : base(DiagnosticLanguage.Text("GRBL se reinició.", "GRBL reset.")) { }
 }
 
 public static class GrblMessages
 {
     public static string Error(int code) => code switch
     {
-        1 => "falta la letra del comando",
-        2 => "número mal escrito",
-        3 => "comando '$' no reconocido",
-        5 => "el homing no está habilitado ($22)",
-        8 => "ese comando solo se acepta con la máquina en reposo",
-        9 => "máquina bloqueada por alarma o paro: desbloquéala",
-        15 => "el jog se sale del recorrido de la máquina (límites por software)",
-        16 => "comando de jog no válido",
-        20 => "código G no soportado por GRBL",
-        22 => "falta el avance F",
-        24 => "dos comandos que usan los mismos ejes en la misma línea",
-        33 => "arco con radio o destino no válido",
-        _ => "ver la tabla de errores de GRBL",
+        1 => DiagnosticLanguage.Text("falta la letra del comando", "missing command letter"),
+        2 => DiagnosticLanguage.Text("número mal escrito", "invalid number format"),
+        3 => DiagnosticLanguage.Text("comando '$' no reconocido", "unrecognised '$' command"),
+        5 => DiagnosticLanguage.Text("el homing no está habilitado ($22)", "homing is not enabled ($22)"),
+        8 => DiagnosticLanguage.Text("ese comando solo se acepta con la máquina en reposo", "command only accepted while machine is idle"),
+        9 => DiagnosticLanguage.Text("máquina bloqueada por alarma o paro: desbloquéala", "machine locked by alarm or stop: unlock it"),
+        15 => DiagnosticLanguage.Text("el jog se sale del recorrido de la máquina (límites por software)", "jog exceeds machine travel (soft limits)"),
+        16 => DiagnosticLanguage.Text("comando de jog no válido", "invalid jog command"),
+        20 => DiagnosticLanguage.Text("código G no soportado por GRBL", "G-code not supported by GRBL"),
+        22 => DiagnosticLanguage.Text("falta el avance F", "missing feed rate F"),
+        24 => DiagnosticLanguage.Text("dos comandos que usan los mismos ejes en la misma línea", "two commands use the same axes on one line"),
+        33 => DiagnosticLanguage.Text("arco con radio o destino no válido", "arc with invalid radius or destination"),
+        _ => DiagnosticLanguage.Text("ver la tabla de errores de GRBL", "see the GRBL error table"),
     };
 
     public static string Alarm(int code) => code switch
     {
-        1 => "límite físico (hard limit) activado; la posición se perdió",
-        2 => "el movimiento se sale del recorrido (límites por software)",
-        3 => "reinicio en pleno movimiento; la posición pudo perderse",
-        4 => "la sonda ya estaba en contacto antes de bajar",
-        5 => "la sonda no tocó la placa en el recorrido programado",
-        6 => "homing interrumpido por un reinicio",
-        7 => "homing interrumpido por la puerta de seguridad",
-        8 => "homing: el interruptor no se liberó",
-        9 => "homing: no se encontró el interruptor",
-        _ => "máquina bloqueada",
+        1 => DiagnosticLanguage.Text("límite físico (hard limit) activado; la posición se perdió", "physical hard limit triggered; position lost"),
+        2 => DiagnosticLanguage.Text("el movimiento se sale del recorrido (límites por software)", "movement exceeds travel (soft limits)"),
+        3 => DiagnosticLanguage.Text("reinicio en pleno movimiento; la posición pudo perderse", "reset during motion; position may be lost"),
+        4 => DiagnosticLanguage.Text("la sonda ya estaba en contacto antes de bajar", "probe was already in contact before descending"),
+        5 => DiagnosticLanguage.Text("la sonda no tocó la placa en el recorrido programado", "probe did not touch the board within the programmed travel"),
+        6 => DiagnosticLanguage.Text("homing interrumpido por un reinicio", "homing interrupted by reset"),
+        7 => DiagnosticLanguage.Text("homing interrumpido por la puerta de seguridad", "homing interrupted by safety door"),
+        8 => DiagnosticLanguage.Text("homing: el interruptor no se liberó", "homing: switch did not release"),
+        9 => DiagnosticLanguage.Text("homing: no se encontró el interruptor", "homing: switch not found"),
+        _ => DiagnosticLanguage.Text("máquina bloqueada", "machine locked"),
     };
 }
 

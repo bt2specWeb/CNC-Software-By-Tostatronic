@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 
 namespace Tostatronic.Cnc.Core.GCode;
@@ -75,7 +76,7 @@ public sealed class GCodeParser
         if (command is "G17")
             command = ""; // selección de plano XY: sin efecto
         if (command is "G18" or "G19")
-            throw new GCodeException("Selección de plano no soportada (solo G17/plano XY).", sourceIndex, line.Raw);
+            throw new GCodeException(DiagnosticLanguage.Text("Selección de plano no soportada (solo G17/plano XY).", "Unsupported plane selection (G17/XY plane only)."), sourceIndex, line.Raw);
 
         // línea con solo coordenadas: usa el movimiento modal
         bool hasCoords = line.X != null || line.Y != null || line.Z != null ||
@@ -93,7 +94,7 @@ public sealed class GCodeParser
             line.X ??= _x; line.Y ??= _y; line.Z ??= _z;
             line.I ??= _i; line.J ??= _j;
             if (line.I == null || line.J == null)
-                throw new GCodeException("Falta el parámetro I/J del arco.", sourceIndex, line.Raw);
+                throw new GCodeException(DiagnosticLanguage.Text("Falta el parámetro I/J del arco.", "Missing arc I/J parameter."), sourceIndex, line.Raw);
         }
         else if (line.IsDrillCycle)
         {

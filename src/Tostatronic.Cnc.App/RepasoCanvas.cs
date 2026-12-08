@@ -389,11 +389,11 @@ public sealed class RepasoCanvas : FrameworkElement
         if (_program != null)
         {
             if (_dragSection is { } dsec && _dragSectionPath >= 0)
-                hov = $"   [sección de {_dragSectionPath + 1}: {_program.Paths[_dragSectionPath].SliceLengthMm(dsec.From, dsec.To):F0} mm]";
+                hov = (Ui.English ? $"   [section of {_dragSectionPath + 1}: {_program.Paths[_dragSectionPath].SliceLengthMm(dsec.From, dsec.To):F0} mm]" : $"   [sección de {_dragSectionPath + 1}: {_program.Paths[_dragSectionPath].SliceLengthMm(dsec.From, dsec.To):F0} mm]");
             else if (_hoverSection >= 0 && _hoverSection < _sections.Count)
             {
                 var sec = _sections[_hoverSection];
-                hov = $"   [sección de {sec.Path + 1}: {_program.Paths[sec.Path].SliceLengthMm(sec.From, sec.To):F0} mm · Ctrl + clic la quita]";
+                hov = (Ui.English ? $"   [section of {sec.Path + 1}: {_program.Paths[sec.Path].SliceLengthMm(sec.From, sec.To):F0} mm · Ctrl + click to remove]" : $"   [sección de {sec.Path + 1}: {_program.Paths[sec.Path].SliceLengthMm(sec.From, sec.To):F0} mm · Ctrl + clic la quita]");
             }
             else if (_hover >= 0)
                 hov = $"   [{_hover + 1}: {_program.Paths[_hover].Points.Count} pts, {_program.Paths[_hover].LengthMm:F0} mm]";

@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 
 namespace Tostatronic.Cnc.Cam.Gerber;
@@ -42,7 +43,7 @@ internal static class MacroExpr
     private static double ParseFactor(string s, ref int i, IReadOnlyDictionary<int, double> vars)
     {
         SkipSpace(s, ref i);
-        if (i >= s.Length) throw new FormatException($"Expresión incompleta: '{s}'");
+        if (i >= s.Length) throw new FormatException((DiagnosticLanguage.English ? $"Incomplete expression: '{s}'" : $"Expresión incompleta: '{s}'"));
         char c = s[i];
         if (c == '-') { i++; return -ParseFactor(s, ref i, vars); }
         if (c == '+') { i++; return ParseFactor(s, ref i, vars); }
@@ -65,7 +66,7 @@ internal static class MacroExpr
         {
             int start = i;
             while (i < s.Length && (char.IsDigit(s[i]) || s[i] == '.')) i++;
-            if (i == start) throw new FormatException($"Símbolo inesperado '{c}' en '{s}'");
+            if (i == start) throw new FormatException((DiagnosticLanguage.English ? $"Unexpected symbol '{c}' in '{s}'" : $"Símbolo inesperado '{c}' en '{s}'"));
             return double.Parse(s[start..i], CultureInfo.InvariantCulture);
         }
     }

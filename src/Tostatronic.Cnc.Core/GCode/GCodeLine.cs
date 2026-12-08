@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.GCode;
 
 /// <summary>Una línea de G-code ya parseada. Las coordenadas ausentes (null) significan "sin cambio".</summary>
@@ -30,7 +31,7 @@ public sealed class GCodeException : Exception
     public int SourceIndex { get; }
 
     public GCodeException(string message, int sourceIndex, string raw)
-        : base($"Línea {sourceIndex + 1}: {message}  [{raw}]")
+        : base((DiagnosticLanguage.English ? $"Line {sourceIndex + 1}: {message}  [{raw}]" : $"Línea {sourceIndex + 1}: {message}  [{raw}]"))
     {
         SourceIndex = sourceIndex;
     }

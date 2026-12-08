@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -303,7 +304,7 @@ public sealed class RepasoProgram
         if (cur != null && cur.Points.Count >= 2) prog.Paths.Add(cur);
 
         if (prog.Paths.Count == 0)
-            throw new InvalidDataException("No encontré trayectorias de corte: el archivo no tiene bajadas (G1 Z negativa) seguidas de movimientos XY.");
+            throw new InvalidDataException(DiagnosticLanguage.Text("No encontré trayectorias de corte: el archivo no tiene bajadas (G1 Z negativa) seguidas de movimientos XY.", "No cutting paths found: the file has no plunges (negative G1 Z) followed by XY movements."));
 
         // alturas: traslado = la Z más alta; segura = la subida más común entre trayectorias (o la Z
         // del rápido que inicia la primera, si es la única)
@@ -398,15 +399,15 @@ public sealed class RepasoProgram
                 pieces.AddRange(ClipPath(Paths[i].Points, zone));
         }
         if (pieces.Count == 0)
-            throw new InvalidOperationException("No hay nada marcado, ni secciones, ni zonas dibujadas.");
+            throw new InvalidOperationException(DiagnosticLanguage.Text("No hay nada marcado, ni secciones, ni zonas dibujadas.", "No paths, sections or areas selected."));
 
         var ordered = Order(pieces);
         var g = new StringBuilder();
         string title = Header.Count > 0 ? Header[0] : $"( {Name} )";
         g.AppendLine(title.TrimEnd());
-        string secTxt = secs.Count > 0 ? $" + {secs.Count} secciones" : "";
-        g.AppendLine($"( Repaso: {sel.Count} trayectorias completas{secTxt} + {zones.Count} zonas = {ordered.Count} tramos, a {depthMm.ToString("0.0##", Inv)} mm )");
-        g.AppendLine($"( Origen: {Name}. Mismos ceros X0 Y0 Z0 que el aislamiento )");
+        string secTxt = secs.Count > 0 ? (DiagnosticLanguage.English ? $" + {secs.Count} sections" : $" + {secs.Count} secciones") : "";
+        g.AppendLine((DiagnosticLanguage.English ? $"( Remilling: {sel.Count} complete paths{secTxt} + {zones.Count} areas = {ordered.Count} segments, at {depthMm.ToString("0.0##", Inv)} mm )" : $"( Repaso: {sel.Count} trayectorias completas{secTxt} + {zones.Count} zonas = {ordered.Count} tramos, a {depthMm.ToString("0.0##", Inv)} mm )"));
+        g.AppendLine((DiagnosticLanguage.English ? $"( Origin: {Name}. Same X0 Y0 Z0 as isolation )" : $"( Origen: {Name}. Mismos ceros X0 Y0 Z0 que el aislamiento )"));
         for (int i = 1; i < Header.Count; i++)
             if (Header[i].Trim().Length > 0) g.AppendLine(Header[i].TrimEnd());
 

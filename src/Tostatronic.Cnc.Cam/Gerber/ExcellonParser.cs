@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 
 namespace Tostatronic.Cnc.Cam.Gerber;
@@ -100,7 +101,7 @@ public static class ExcellonParser
                 if (!ok) continue;
                 double diam = tools.TryGetValue(currentTool, out double d) ? d : 1.0;
                 if (!tools.ContainsKey(currentTool))
-                    AddOnce(warnings, $"Herramienta T{currentTool} sin diámetro definido: se asume 1.0 mm.");
+                    AddOnce(warnings, (DiagnosticLanguage.English ? $"Tool T{currentTool} has no defined diameter: assuming 1.0 mm." : $"Herramienta T{currentTool} sin diámetro definido: se asume 1.0 mm."));
                 if (slot && double.Hypot(x2 - x, y2 - y) <= diam)
                 {
                     // slot más corto que la broca (p. ej. 0.006 mm en los pads ovalados de
@@ -113,7 +114,7 @@ public static class ExcellonParser
                     if (slot)
                     {
                         holes.Add(new DrillHole(x2, y2, diam));
-                        AddOnce(warnings, "Slot G85 más largo que la broca: aproximado con un barreno en cada extremo.");
+                        AddOnce(warnings, DiagnosticLanguage.Text("Slot G85 más largo que la broca: aproximado con un barreno en cada extremo.", "G85 slot longer than the drill diameter: approximated by a hole at each end."));
                     }
                 }
                 lastX = slot ? x2 : x;

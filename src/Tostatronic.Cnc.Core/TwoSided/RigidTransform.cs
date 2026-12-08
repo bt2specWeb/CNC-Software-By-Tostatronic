@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.TwoSided;
 
 /// <summary>
@@ -26,7 +27,7 @@ public readonly record struct RigidTransform(double Cos, double Sin, double Tx, 
     public static RigidTransform Fit(IReadOnlyList<(double X, double Y)> src, IReadOnlyList<(double X, double Y)> dst)
     {
         if (src.Count != dst.Count)
-            throw new ArgumentException("Las listas de puntos deben tener el mismo tamaño.");
+            throw new ArgumentException(DiagnosticLanguage.Text("Las listas de puntos deben tener el mismo tamaño.", "Point lists must be the same size."));
         int n = src.Count;
         if (n == 0) return Identity;
 

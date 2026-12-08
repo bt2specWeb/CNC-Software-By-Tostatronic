@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Threading.Channels;
 
 namespace Tostatronic.Cnc.Core.Protocol;
@@ -66,7 +67,7 @@ public sealed class SimulatedMachine : ISerialLink
 
     public void Write(byte[] data)
     {
-        if (!IsOpen) throw new InvalidOperationException("Simulador no abierto.");
+        if (!IsOpen) throw new InvalidOperationException(DiagnosticLanguage.Text("Simulador no abierto.", "Simulator not open."));
         _rx.Writer.TryWrite(data);
     }
 

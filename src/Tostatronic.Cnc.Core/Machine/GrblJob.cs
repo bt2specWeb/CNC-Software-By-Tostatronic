@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -90,7 +91,7 @@ public sealed class GrblJob : IJobInfo
         _elapsed.Stop();
         _m.Link?.SendRealtime(GrblLink.FeedHold);
         _m.SetStatus(MachineStatus.Pausado);
-        _m.RaiseLog("Trabajo en pausa (el husillo sigue encendido). INICIO continúa; PARADA lo termina.");
+        _m.RaiseLog(DiagnosticLanguage.Text("Trabajo en pausa (el husillo sigue encendido). INICIO continúa; PARADA lo termina.", "Job paused (spindle remains on). START resumes; STOP ends the job."));
     }
 
     public void Resume()
@@ -152,7 +153,7 @@ public sealed class GrblJob : IJobInfo
             _x = st.Wx; _y = st.Wy; _z = st.Wz;
 
             if (_map != null)
-                _m.RaiseLog($"Calibración de altura aplicada al trabajo ({_map.OffsetCount} puntos, tramos de {_segMm:0.#} mm).");
+                _m.RaiseLog((DiagnosticLanguage.English ? $"Height calibration applied to job ({_map.OffsetCount} points, {_segMm:0.#} mm segments)." : $"Calibración de altura aplicada al trabajo ({_map.OffsetCount} puntos, tramos de {_segMm:0.#} mm)."));
             if (_m.Settings.AutoSpindle)
                 await SpindleOnAsync(_m.DefaultSpindleRpm, spinUp: true, estop).ConfigureAwait(false);
 
@@ -179,27 +180,27 @@ public sealed class GrblJob : IJobInfo
             _elapsed.Stop();
             IsFinished = true;
             _m.SetStatus(MachineStatus.Terminado);
-            _m.RaiseLog("Trabajo terminado.");
+            _m.RaiseLog(DiagnosticLanguage.Text("Trabajo terminado.", "Job finished."));
         }
         catch (OperationCanceledException)
         {
             if (!_discarded)
             {
                 _m.SetStatus(MachineStatus.Detenido);
-                _m.RaiseLog("Trabajo detenido. INICIO lo empieza desde el principio.");
+                _m.RaiseLog(DiagnosticLanguage.Text("Trabajo detenido. INICIO lo empieza desde el principio.", "Job stopped. START begins from the beginning."));
             }
         }
         catch (GrblResetException)
         {
             _m.SetStatus(MachineStatus.Detenido);
             if (_stopRequested)
-                _m.RaiseLog("Trabajo detenido (cola de GRBL vaciada, husillo apagado). INICIO lo empieza desde el principio.");
+                _m.RaiseLog(DiagnosticLanguage.Text("Trabajo detenido (cola de GRBL vaciada, husillo apagado). INICIO lo empieza desde el principio.", "Job stopped (GRBL queue cleared, spindle off). START begins from the beginning."));
             else
-                _m.RaiseWarning("GRBL se reinició a medio trabajo; el trabajo se detuvo. Revisa los ceros antes de repetirlo.");
+                _m.RaiseWarning(DiagnosticLanguage.Text("GRBL se reinició a medio trabajo; el trabajo se detuvo. Revisa los ceros antes de repetirlo.", "GRBL reset during the job; the job stopped. Check the work zeros before repeating it."));
         }
         catch (GrblErrorException ex)
         {
-            _m.RaiseWarning($"Línea {CurrentSourceLine}: {ex.Message} El trabajo se detuvo.");
+            _m.RaiseWarning((DiagnosticLanguage.English ? $"Line {CurrentSourceLine}: {ex.Message} The job stopped." : $"Línea {CurrentSourceLine}: {ex.Message} El trabajo se detuvo."));
             _stopRequested = true;
             await _m.HoldAndResetAsync().ConfigureAwait(false);
             _m.SetStatus(MachineStatus.Detenido);
@@ -213,13 +214,13 @@ public sealed class GrblJob : IJobInfo
         catch (MachineTimeoutException)
         {
             _m.SetStatus(MachineStatus.Detenido);
-            _m.RaiseWarning("GRBL dejó de responder a medio trabajo. La máquina termina lo poco que tenía en cola y se detiene; " +
-                            "revisa el cable USB. Si hace falta, usa el paro de la propia máquina.");
+            _m.RaiseWarning(DiagnosticLanguage.Text("GRBL dejó de responder a medio trabajo. La máquina termina lo poco que tenía en cola y se detiene; ", "GRBL stopped responding during the job. The machine finishes its remaining queued moves and stops; ") +
+                            DiagnosticLanguage.Text("revisa el cable USB. Si hace falta, usa el paro de la propia máquina.", "check the USB cable. If necessary, use the physical stop on the machine."));
         }
         catch (Exception ex)
         {
             _m.SetStatus(MachineStatus.Detenido);
-            _m.RaiseWarning("Error en el trabajo: " + ex.Message);
+            _m.RaiseWarning(DiagnosticLanguage.Text("Error en el trabajo: ", "Job error: ") + ex.Message);
             _stopRequested = true;
             await _m.HoldAndResetAsync().ConfigureAwait(false);
         }
@@ -312,7 +313,7 @@ public sealed class GrblJob : IJobInfo
                 double seconds = line.P ?? 0;
                 if (seconds > 0)
                 {
-                    _m.RaiseLog($"Pausa G4 de {seconds:F1} s.");
+                    _m.RaiseLog((DiagnosticLanguage.English ? $"G4 dwell of {seconds:F1} s." : $"Pausa G4 de {seconds:F1} s."));
                     await SendAsync($"G4 P{F(seconds)}", ct).ConfigureAwait(false);
                 }
                 break;
@@ -330,8 +331,8 @@ public sealed class GrblJob : IJobInfo
             case "M00":
             {
                 string msg = _lastCommand == "M06"
-                    ? "Cambia la herramienta y presiona INICIO para continuar."
-                    : "Paro del programa (M0). Presiona INICIO para continuar.";
+                    ? DiagnosticLanguage.Text("Cambia la herramienta y presiona INICIO para continuar.", "Change the tool and press START to continue.")
+                    : DiagnosticLanguage.Text("Paro del programa (M0). Presiona INICIO para continuar.", "Program stop (M0). Press START to continue.");
                 await ToolWaitAsync(msg, ct).ConfigureAwait(false);
                 break;
             }
@@ -340,14 +341,14 @@ public sealed class GrblJob : IJobInfo
             case "M47":
                 await _m.SyncAsync(ct).ConfigureAwait(false);
                 _stream.Rewind();
-                _m.RaiseLog("M47: el programa vuelve a empezar.");
+                _m.RaiseLog(DiagnosticLanguage.Text("M47: el programa vuelve a empezar.", "M47: the program restarts."));
                 break;
             case "M02":
             case "M30":
                 return false;
             default:
                 if (line.Command.Length > 0)
-                    _m.RaiseLog($"Código no soportado, se ignora: {line.Command} (línea {line.SourceIndex + 1}).");
+                    _m.RaiseLog((DiagnosticLanguage.English ? $"Unsupported command ignored: {line.Command} (line {line.SourceIndex + 1})." : $"Código no soportado, se ignora: {line.Command} (línea {line.SourceIndex + 1})."));
                 break;
         }
 

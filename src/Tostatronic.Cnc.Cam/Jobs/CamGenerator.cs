@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Globalization;
 using Clipper2Lib;
 using Tostatronic.Cnc.Cam.Board;
@@ -136,7 +137,7 @@ public static class CamGenerator
         var copperRaw = face == BoardFace.Bottom ? board.CopperBottom : board.CopperTop;
         if (copperRaw is not { Count: > 0 })
             throw new InvalidOperationException(
-                $"La placa no trae cobre en la cara {(face == BoardFace.Bottom ? "inferior" : "superior")}.");
+                (DiagnosticLanguage.English ? $"The board has no copper on the {(face == BoardFace.Bottom ? "bottom" : "top")} side." : $"La placa no trae cobre en la cara {(face == BoardFace.Bottom ? "inferior" : "superior")}."));
 
         double w = board.WidthMm, h = board.HeightMm;
 
@@ -161,19 +162,19 @@ public static class CamGenerator
         result.Info.AddRange(board.Info);
         result.FitsMachine = result.WidthMm <= o.TravelXMm + 1e-6 && result.HeightMm <= o.TravelYMm + 1e-6;
 
-        string size = $"{F(result.WidthMm, "0.0")} mm en X por {F(result.HeightMm, "0.0")} mm en Y";
+        string size = (DiagnosticLanguage.English ? $"{F(result.WidthMm, "0.0")} mm in X by {F(result.HeightMm, "0.0")} mm in Y" : $"{F(result.WidthMm, "0.0")} mm en X por {F(result.HeightMm, "0.0")} mm en Y");
         if (rotate)
-            result.Info.Add($"Placa girada 90 grados: {size}" +
-                            (o.Rotation == RotationMode.Auto ? $" (sin girar, {F(w, "0.0")} × {F(h, "0.0")} no cabe en el recorrido " +
+            result.Info.Add((DiagnosticLanguage.English ? $"Board rotated 90 degrees: {size}" : $"Placa girada 90 grados: {size}") +
+                            (o.Rotation == RotationMode.Auto ? (DiagnosticLanguage.English ? $" (without rotating, {F(w, "0.0")} × {F(h, "0.0")} does not fit within the travel " : $" (sin girar, {F(w, "0.0")} × {F(h, "0.0")} no cabe en el recorrido ") +
                                                                $"{F(o.TravelXMm, "0")} × {F(o.TravelYMm, "0")})." : "."));
         else
-            result.Info.Add($"Placa sin girar: {size}.");
+            result.Info.Add((DiagnosticLanguage.English ? $"Board not rotated: {size}." : $"Placa sin girar: {size}."));
         if (!result.FitsMachine)
-            result.Warnings.Add($"La placa ({size}) NO cabe en el recorrido de la máquina ({F(o.TravelXMm, "0")} × {F(o.TravelYMm, "0")} mm)" +
-                                (fitsRotated || fitsAsIs ? ", pero sí con la otra orientación." : " ni girada."));
+            result.Warnings.Add((DiagnosticLanguage.English ? $"The board ({size}) DOES NOT fit within machine travel ({F(o.TravelXMm, "0")} × {F(o.TravelYMm, "0")} mm)" : $"La placa ({size}) NO cabe en el recorrido de la máquina ({F(o.TravelXMm, "0")} × {F(o.TravelYMm, "0")} mm)") +
+                                (fitsRotated || fitsAsIs ? DiagnosticLanguage.Text(", pero sí con la otra orientación.", ", but fits in the other orientation.") : DiagnosticLanguage.Text(" ni girada.", " even when rotated.")));
         if (!board.FaceHasTraces(face) && board.FaceHasTraces(face == BoardFace.Bottom ? BoardFace.Top : BoardFace.Bottom))
-            result.Warnings.Add($"La cara {(face == BoardFace.Bottom ? "inferior" : "superior")} solo trae pads, sin pistas: " +
-                                $"las pistas están en la cara {(face == BoardFace.Bottom ? "superior" : "inferior")}. ¿Seguro que es esta la cara a fresar?");
+            result.Warnings.Add((DiagnosticLanguage.English ? $"The {(face == BoardFace.Bottom ? "bottom" : "top")} side has pads only, no traces: " : $"La cara {(face == BoardFace.Bottom ? "inferior" : "superior")} solo trae pads, sin pistas: ") +
+                                (DiagnosticLanguage.English ? $"the traces are on the {(face == BoardFace.Bottom ? "top" : "bottom")} side. Are you sure you want to mill this side?" : $"las pistas están en la cara {(face == BoardFace.Bottom ? "superior" : "inferior")}. ¿Seguro que es esta la cara a fresar?"));
 
         foreach (var path in copper)
             result.Copper.Add(ToMm(path));
@@ -187,11 +188,11 @@ public static class CamGenerator
             {
                 FindBridges(copper, p.ToolMm, result);
                 string where = result.Bridges.Count > 0
-                    ? " Dónde (coordenadas de la CNC): " + string.Join("; ", result.Bridges.Take(6).Select(b => $"X{F(b.x, "0.0")} Y{F(b.y, "0.0")}")) +
-                      (result.Bridges.Count > 6 ? $" y {result.Bridges.Count - 6} más." : ".")
+                    ? DiagnosticLanguage.Text(" Dónde (coordenadas de la CNC): ", " Locations (CNC coordinates): ") + string.Join("; ", result.Bridges.Take(6).Select(b => $"X{F(b.x, "0.0")} Y{F(b.y, "0.0")}")) +
+                      (result.Bridges.Count > 6 ? (DiagnosticLanguage.English ? $" and {result.Bridges.Count - 6} more." : $" y {result.Bridges.Count - 6} más.") : ".")
                     : "";
-                result.Warnings.Add($"Hay redes más cercanas que el ancho efectivo de la herramienta ({F(p.ToolMm, "0.0#")} mm): " +
-                                    "el aislamiento NO las separará; quedarán unidas. Separa los pads en el CAD o usa una punta más fina." + where);
+                result.Warnings.Add((DiagnosticLanguage.English ? $"Some nets are closer than the effective tool width ({F(p.ToolMm, "0.0#")} mm): " : $"Hay redes más cercanas que el ancho efectivo de la herramienta ({F(p.ToolMm, "0.0#")} mm): ") +
+                                    DiagnosticLanguage.Text("el aislamiento NO las separará; quedarán unidas. Separa los pads en el CAD o usa una punta más fina.", "isolation will NOT separate them; they will remain connected. Increase pad separation in CAD or use a finer tool.") + where);
             }
             foreach (var ring in OrderRings(off))
                 result.Isolation.Add(ToMm(ring).ToList());

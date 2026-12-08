@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using Clipper2Lib;
 using Tostatronic.Cnc.Cam.Geometry;
 
@@ -73,7 +74,7 @@ public static class OutlineChainer
                           Math.Abs(pts[^1].x - startPt.x) <= TolMm && Math.Abs(pts[^1].y - startPt.y) <= TolMm;
             if (!closed)
             {
-                warnings?.Add("El contorno de la placa tiene tramos abiertos; se usará el rectángulo envolvente.");
+                warnings?.Add(DiagnosticLanguage.Text("El contorno de la placa tiene tramos abiertos; se usará el rectángulo envolvente.", "The board outline has open segments; the bounding rectangle will be used."));
                 continue;
             }
             var path = new Path64(pts.Count - 1);

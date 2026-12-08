@@ -27,11 +27,13 @@ public partial class CamViewModel : ObservableObject
 
     public ObservableCollection<CamPreset> Presets { get; }
     [ObservableProperty] private CamPreset? selectedPreset;
-    [ObservableProperty] private string boardInfo = "Abre el ZIP de fabricación que exporta EasyEDA, Altium o KiCad (Gerber + barrenos), o una carpeta con los archivos sueltos.";
+    [ObservableProperty] private string boardInfo = Ui.Text("Abre el ZIP de fabricación que exporta EasyEDA, Altium o KiCad (Gerber + barrenos), o una carpeta con los archivos sueltos.", "Open the manufacturing ZIP exported by EasyEDA, Altium or KiCad (Gerber and drill files), or a folder containing the individual files.");
     [ObservableProperty] private string resultInfo = "";
     [ObservableProperty] private string warningsText = "";
     [ObservableProperty] private string infoText = "";
+    public string[] FaceChoices { get; } = { Ui.Text("Inferior (espejo, cobre arriba)", "Bottom (mirrored, copper up)"), Ui.Text("Superior (sin espejo)", "Top (not mirrored)") };
     [ObservableProperty] private int faceIndex; // 0 = inferior (espejo), 1 = superior
+    public string[] OrientationChoices { get; } = { Ui.Text("Automática (gira 90° solo si no cabe)", "Automatic (rotate 90° only if needed)"), Ui.Text("Sin girar", "No rotation"), Ui.Text("Girada 90°", "Rotated 90°") };
     [ObservableProperty] private int orientationIndex; // 0 = automática, 1 = sin girar, 2 = girada 90°
     [ObservableProperty] private double outlineMarginMm = 2.0;
     [ObservableProperty] private bool dropStrayCopper = true;
@@ -58,8 +60,8 @@ public partial class CamViewModel : ObservableObject
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Abrir Gerber (ZIP de fabricación)",
-            Filter = "ZIP de fabricación (*.zip)|*.zip|Todos (*.*)|*.*",
+            Title = Ui.Text("Abrir Gerber (ZIP de fabricación)", "Open Gerber (manufacturing ZIP)"),
+            Filter = Ui.Text("ZIP de fabricación (*.zip)|*.zip|Todos (*.*)|*.*", "Manufacturing ZIP (*.zip)|*.zip|All files (*.*)|*.*"),
         };
         if (dlg.ShowDialog() != true) return;
         _sourcePath = dlg.FileName;
@@ -76,7 +78,7 @@ public partial class CamViewModel : ObservableObject
     [RelayCommand]
     private void OpenFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Carpeta con los Gerber y los barrenos" };
+        var dlg = new OpenFolderDialog { Title = Ui.Text("Carpeta con los Gerber y los barrenos", "Folder containing Gerber and drill files") };
         if (dlg.ShowDialog() != true) return;
         _sourcePath = dlg.FolderName;
         LoadBoard(dlg.FolderName);
@@ -103,10 +105,10 @@ public partial class CamViewModel : ObservableObject
             else
                 Generate();
             BoardInfo = $"{_board.Name} · {_board.Source} · {_board.WidthMm:F1} × {_board.HeightMm:F1} mm" +
-                        (_board.OutlineSynthetic ? " (cobre + margen)" : "") +
-                        $" · {_board.Drills.Count} barrenos · " +
-                        (_board.IsSingleLayer ? "UNA capa" : "DOS capas") + " · pistas en: " +
-                        $"{(_board.BottomHasTraces ? "inferior " : "")}{(_board.TopHasTraces ? "superior" : "")}".Trim();
+                        (_board.OutlineSynthetic ? Ui.Text(" (cobre + margen)", " (copper + margin)") : "") +
+                        (Ui.English ? $" · {_board.Drills.Count} holes · " : $" · {_board.Drills.Count} barrenos · ") +
+                        (_board.IsSingleLayer ? Ui.Text("UNA capa", "ONE layer") : Ui.Text("DOS capas", "TWO layers")) + Ui.Text(" · pistas en: ", " · traces on: ") +
+                        (Ui.English ? $"{(_board.BottomHasTraces ? "bottom " : "")}{(_board.TopHasTraces ? "top" : "")}" : $"{(_board.BottomHasTraces ? "inferior " : "")}{(_board.TopHasTraces ? "superior" : "")}").Trim();
         }
         catch (Exception ex)
         {
@@ -114,7 +116,7 @@ public partial class CamViewModel : ObservableObject
             HasBoard = false;
             HasResult = false;
             Result = null;
-            BoardInfo = "No se pudo cargar: " + ex.Message;
+            BoardInfo = Ui.Text("No se pudo cargar: ", "Could not load: ") + ex.Message;
             InfoText = "";
             WarningsText = "";
             ResultChanged?.Invoke();
@@ -150,10 +152,10 @@ public partial class CamViewModel : ObservableObject
             Result = CamGenerator.Generate(_board, Face, SelectedPreset, CurrentOptions);
             int rings = Result.Isolation.Count;
             double minutes = Result.IsolationLengthMm / Math.Max(1, SelectedPreset.FeedMmMin);
-            ResultInfo = $"{Result.WidthMm:F1} × {Result.HeightMm:F1} mm sobre la CNC{(Result.Rotated ? " (girada 90°)" : "")} · " +
-                         $"{rings} anillos de aislamiento, {Result.IsolationLengthMm / 1000:F2} m (~{minutes:F0} min) · " +
-                         $"{Result.DrillCount} barrenos en {Result.DrillGroups.Count} broca(s) · " +
-                         $"contorno {(Result.Contour.Count > 0 ? $"{Result.ContourDepths.Count} pasadas" : "—")} · {Result.Files.Count} archivos";
+            ResultInfo = (Ui.English ? $"{Result.WidthMm:F1} × {Result.HeightMm:F1} mm on the CNC{(Result.Rotated ? " (rotated 90°)" : "")} · " : $"{Result.WidthMm:F1} × {Result.HeightMm:F1} mm sobre la CNC{(Result.Rotated ? " (girada 90°)" : "")} · ") +
+                         (Ui.English ? $"{rings} isolation loops, {Result.IsolationLengthMm / 1000:F2} m (~{minutes:F0} min) · " : $"{rings} anillos de aislamiento, {Result.IsolationLengthMm / 1000:F2} m (~{minutes:F0} min) · ") +
+                         (Ui.English ? $"{Result.DrillCount} holes with {Result.DrillGroups.Count} drill bit(s) · " : $"{Result.DrillCount} barrenos en {Result.DrillGroups.Count} broca(s) · ") +
+                         (Ui.English ? $"outline {(Result.Contour.Count > 0 ? $"{Result.ContourDepths.Count} passes" : "—")} · {Result.Files.Count} files" : $"contorno {(Result.Contour.Count > 0 ? $"{Result.ContourDepths.Count} pasadas" : "—")} · {Result.Files.Count} archivos");
             WarningsText = string.Join("\n", Result.Warnings.Select(w => "⚠ " + w));
             InfoText = string.Join("\n", Result.Info.Select(i => "• " + i));
             HasResult = true;
@@ -176,7 +178,7 @@ public partial class CamViewModel : ObservableObject
         if (Result == null) return;
         if (string.IsNullOrWhiteSpace(OutputFolder) || !Directory.Exists(OutputFolder))
         {
-            WarningsText = "⚠ Elige una carpeta de salida válida.";
+            WarningsText = Ui.Text("⚠ Elige una carpeta de salida válida.", "⚠ Choose a valid output folder.");
             return;
         }
         GeneratedFiles.Clear();
@@ -190,7 +192,7 @@ public partial class CamViewModel : ObservableObject
         string report = Path.Combine(OutputFolder, CamReport.FileNameFor(Result));
         File.WriteAllText(report, BuildReport());
         SelectedFile = GeneratedFiles.FirstOrDefault();
-        ResultInfo = $"{GeneratedFiles.Count} archivos guardados en {OutputFolder} (más {Path.GetFileName(report)})";
+        ResultInfo = (Ui.English ? $"{GeneratedFiles.Count} files saved to {OutputFolder} (plus {Path.GetFileName(report)})" : $"{GeneratedFiles.Count} archivos guardados en {OutputFolder} (más {Path.GetFileName(report)})");
     }
 
     /// <summary>Texto del reporte de validación: lo mismo que se ve en pantalla, para dejarlo junto a los .nc.</summary>
@@ -207,7 +209,7 @@ public partial class CamViewModel : ObservableObject
     [RelayCommand]
     private void PickOutputFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Carpeta de salida para los .nc" };
+        var dlg = new OpenFolderDialog { Title = Ui.Text("Carpeta de salida para los .nc", "Output folder for .nc files") };
         if (dlg.ShowDialog() == true)
             OutputFolder = dlg.FolderName;
     }
@@ -234,8 +236,8 @@ public partial class CamViewModel : ObservableObject
         if (_board == null || SelectedPreset == null) return;
         if (!_board.HasFace(BoardFace.Bottom) || !_board.HasFace(BoardFace.Top))
         {
-            WarningsText = "⚠ Esta placa solo trae cobre en una cara: para el asistente de dos caras hacen falta las capas " +
-                           "de cobre superior e inferior en el ZIP.";
+            WarningsText = Ui.Text("⚠ Esta placa solo trae cobre en una cara: para el asistente de dos caras hacen falta las capas ", "⚠ This board has copper on only one side: the double-sided wizard requires both ") +
+                           Ui.Text("de cobre superior e inferior en el ZIP.", "top and bottom copper layers in the ZIP.");
             return;
         }
         // copia del preset: lo que se edite después en esta ventana no cambia un trabajo de dos caras ya empezado
@@ -246,6 +248,6 @@ public partial class CamViewModel : ObservableObject
     private void SavePresets()
     {
         CamPresetStore.Save(Presets.ToList());
-        ResultInfo = "Presets guardados.";
+        ResultInfo = Ui.Text("Presets guardados.", "Presets saved.");
     }
 }

@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         xmlns:local="clr-namespace:Tostatronic.Cnc.App"
-        Title="PCB de dos caras — Tostatronic CNC" Icon="/Tostatronic.ico"
+        Title="{DynamicResource Ui_Double_sided_PCB_Tostatronic_CNC_87bdaac6}" Icon="/Tostatronic.ico"
         Width="1320" Height="820" MinWidth="1120" MinHeight="660"
         Background="{StaticResource BgBrush}"
         PreviewKeyDown="Window_PreviewKeyDown" PreviewKeyUp="Window_PreviewKeyUp"
@@ -32,11 +32,11 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <DockPanel>
-                        <Button DockPanel.Dock="Left" Content="◀ Atrás" Height="40" Command="{Binding BackCommand}"
+                        <Button DockPanel.Dock="Left" Content="{DynamicResource Ui_Back_1fb62766}" Height="40" Command="{Binding BackCommand}"
                                 IsEnabled="{Binding CanGoBack}"/>
-                        <Button DockPanel.Dock="Left" Content="Empezar de nuevo" Height="40" Margin="8,0,0,0"
+                        <Button DockPanel.Dock="Left" Content="{DynamicResource Ui_Start_again_3f57f801}" Height="40" Margin="8,0,0,0"
                                 Command="{Binding RestartCommand}" IsEnabled="{Binding CanGoBack}"
-                                ToolTip="Olvida lo capturado y vuelve al paso 1"/>
+                                ToolTip="{DynamicResource Ui_Discard_captured_points_and_return_to_step_1_6c8c9a73}"/>
                         <Button Content="{Binding NextText}" Height="40" Margin="8,0,0,0" FontWeight="Bold" FontSize="14"
                                 Style="{StaticResource AccentButton}" Command="{Binding NextCommand}"/>
                     </DockPanel>
@@ -48,7 +48,7 @@
                     <!-- pasos -->
                     <Border Style="{StaticResource PanelStyle}">
                         <StackPanel>
-                            <TextBlock Text="PASOS" Style="{StaticResource PanelTitle}"/>
+                            <TextBlock Text="{DynamicResource Ui_STEPS_1d6a0088}" Style="{StaticResource PanelTitle}"/>
                             <ItemsControl ItemsSource="{Binding Steps}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -78,7 +78,7 @@
                     <!-- instrucciones -->
                     <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0" BorderBrush="{StaticResource AccentBrush}">
                         <StackPanel>
-                            <TextBlock Text="QUÉ HACER AHORA" Style="{StaticResource PanelTitle}"/>
+                            <TextBlock Text="{DynamicResource Ui_WHAT_TO_DO_NOW_55865ddf}" Style="{StaticResource PanelTitle}"/>
                             <TextBlock Text="{Binding StepTitle}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Instructions}" FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0"
                                        LineHeight="21"/>
@@ -89,17 +89,15 @@
                     <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0"
                             Visibility="{Binding ShowSetup, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="AJUSTES" Style="{StaticResource PanelTitle}"/>
+                            <TextBlock Text="{DynamicResource Ui_SETTINGS_aba2d75c}" Style="{StaticResource PanelTitle}"/>
                             <DockPanel>
-                                <TextBlock Text="Empezar por la cara:" VerticalAlignment="Center" Margin="0,0,8,0"
+                                <TextBlock Text="{DynamicResource Ui_Start_with_side_da40edd9}" VerticalAlignment="Center" Margin="0,0,8,0"
                                            Foreground="{StaticResource MutedBrush}" FontSize="12"/>
-                                <ComboBox SelectedIndex="{Binding FirstFaceIndex}">
+                                <ComboBox ItemsSource="{Binding FirstFaceChoices}" SelectedIndex="{Binding FirstFaceIndex}">
                                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate></ComboBox.ItemTemplate>
-                                    <sys:String>Inferior (recomendado)</sys:String>
-                                    <sys:String>Superior</sys:String>
                                 </ComboBox>
                             </DockPanel>
-                            <TextBlock Text="Carpeta para los archivos .nc:" Margin="0,10,0,4"
+                            <TextBlock Text="{DynamicResource Ui_Folder_for_nc_files_75d0cf80}" Margin="0,10,0,4"
                                        Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="…" Width="30" Command="{Binding PickOutputFolderCommand}"/>
@@ -107,14 +105,14 @@
                                          Background="#1A1B20" Foreground="{StaticResource TextBrush}" BorderBrush="#4A4B57"/>
                             </DockPanel>
                             <DockPanel Margin="0,10,0,0">
-                                <TextBlock Text="Broca de los barrenos de calibración (mm):" VerticalAlignment="Center" Margin="0,0,8,0"
+                                <TextBlock Text="{DynamicResource Ui_Registration_drill_mm_e431e867}" VerticalAlignment="Center" Margin="0,0,8,0"
                                            Foreground="{StaticResource MutedBrush}" FontSize="12"/>
                                 <TextBox Text="{Binding CalDiameterMm, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalAlignment="Left" Padding="4,4"
                                          Background="#1A1B20" Foreground="{StaticResource TextBrush}" BorderBrush="#4A4B57"
-                                         ToolTip="Diámetro de la broca con que se taladran. Si después servirán de barrenos de montaje, se pueden agrandar a mano."/>
+                                         ToolTip="{DynamicResource Ui_Diameter_of_the_drill_used_for_registration__f446b39c}"/>
                             </DockPanel>
-                            <Button Content="Colocar los barrenos automáticamente" Margin="0,10,0,0" Command="{Binding AutoPickCommand}"
-                                    ToolTip="Pone un barreno cerca de cada esquina, en un lugar sin cobre en ninguna de las dos caras"/>
+                            <Button Content="{DynamicResource Ui_Place_registration_holes_automatically_148c3484}" Margin="0,10,0,0" Command="{Binding AutoPickCommand}"
+                                    ToolTip="{DynamicResource Ui_Place_a_hole_near_each_corner_where_both_sid_2aacde4a}"/>
                         </StackPanel>
                     </Border>
 
@@ -122,11 +120,11 @@
                     <Border Style="{StaticResource PanelStyle}" Margin="0,10,0,0"
                             Visibility="{Binding ShowFiles, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="ARCHIVOS DE ESTE PASO (en orden de uso)" Style="{StaticResource PanelTitle}"/>
+                            <TextBlock Text="{DynamicResource Ui_FILES_FOR_THIS_STEP_in_order_of_use_f2add643}" Style="{StaticResource PanelTitle}"/>
                             <ListBox ItemsSource="{Binding StepFiles}" SelectedItem="{Binding SelectedFile}" DisplayMemberPath="Name"
                                      MaxHeight="120" Background="#141519" Foreground="#C9CAD3" BorderThickness="0"
                                      FontSize="11" FontFamily="Consolas"/>
-                            <Button Content="▶ Cargar el seleccionado en la máquina" Margin="0,8,0,0" Height="36"
+                            <Button Content="{DynamicResource Ui_Load_selected_file_into_machine_0d2ea739}" Margin="0,8,0,0" Height="36"
                                     Style="{StaticResource AccentButton}" Command="{Binding LoadIntoMachineCommand}"/>
                         </StackPanel>
                     </Border>
@@ -214,8 +212,8 @@
                                 </Grid>
                             </Grid>
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Center">
-                                <TextBlock Text="Paso:" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedBrush}"/>
-                                <RadioButton Content="Cont." Checked="Step_Checked" Tag="" ToolTip="Continuo: se mueve mientras mantengas el botón"/>
+                                <TextBlock Text="{DynamicResource Ui_Step_8f6d3437}" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{StaticResource MutedBrush}"/>
+                                <RadioButton Content="Cont." Checked="Step_Checked" Tag="" ToolTip="{DynamicResource Ui_Continuous_moves_while_the_button_is_held_c50cec37}"/>
                                 <RadioButton Content="0.01" Checked="Step_Checked" Tag="0.01"/>
                                 <RadioButton Content="0.1" Checked="Step_Checked" Tag="0.1" IsChecked="True"/>
                                 <RadioButton Content="1" Checked="Step_Checked" Tag="1"/>
@@ -223,10 +221,10 @@
                             </StackPanel>
 
                             <Button Content="{Binding GoText}" Height="38" FontSize="14" Margin="0,10,0,0" Command="{Binding GoToPointCommand}"
-                                    ToolTip="Lleva la máquina a donde se espera el barreno seleccionado (sube Z antes si acabas de capturar)"/>
+                                    ToolTip="{DynamicResource Ui_Move_to_the_expected_location_of_the_selecte_e4d2042e}"/>
                             <Button Content="{Binding CaptureText}" Height="38" FontSize="14" FontWeight="Bold" Margin="0,6,0,0"
                                     Style="{StaticResource AccentButton}" Command="{Binding CaptureCommand}"
-                                    ToolTip="Guarda la posición actual de la máquina como centro del barreno seleccionado"/>
+                                    ToolTip="{DynamicResource Ui_Save_the_current_machine_position_as_the_cen_f4189839}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                             <ListBox ItemsSource="{Binding Points}" SelectedItem="{Binding SelectedPoint}" MaxHeight="150" 
@@ -276,15 +274,15 @@
 
                             <TextBlock Text="{Binding FitText}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                        Foreground="{StaticResource AccentBrush}"/>
-                            <CheckBox Content="Continuar aunque el error pase del límite" Margin="0,8,0,0"
+                            <CheckBox Content="{DynamicResource Ui_Continue_even_if_error_exceeds_the_limit_cd76d5b3}" Margin="0,8,0,0"
                                       IsChecked="{Binding AcceptError}"
                                       Visibility="{Binding ErrorOverTolerance, Converter={StaticResource BoolToVis}}"/>
-                            <Button Content="Borrar las capturas" Margin="0,8,0,0" HorizontalAlignment="Left"
+                            <Button Content="{DynamicResource Ui_Clear_captured_points_7f76b9d2}" Margin="0,8,0,0" HorizontalAlignment="Left"
                                     Command="{Binding ClearCapturesCommand}"/>
                     </StackPanel>
                 </Grid>
                 <Border CornerRadius="6" ClipToBounds="True"
-                        ToolTip="Rueda = zoom · arrastrar = mover · doble clic = ajustar">
+                        ToolTip="{DynamicResource Ui_Wheel_zoom_drag_pan_double_click_fit_8d981c89}">
                     <local:DosCarasCanvas x:Name="View"/>
                 </Border>
             </DockPanel>

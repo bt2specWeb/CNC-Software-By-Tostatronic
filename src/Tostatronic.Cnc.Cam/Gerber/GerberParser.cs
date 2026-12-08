@@ -1,4 +1,5 @@
-﻿using Clipper2Lib;
+﻿using Tostatronic.Cnc.Core;
+using Clipper2Lib;
 using Tostatronic.Cnc.Cam.Geometry;
 
 namespace Tostatronic.Cnc.Cam.Gerber;
@@ -164,7 +165,7 @@ public sealed class GerberParser
                 break; // informativos o identidad
             default:
                 if (cmd[..2] is "SR" or "MI" or "AS" or "IR")
-                    Warn($"Comando Gerber no soportado: %{cmd[..2]}% (se ignora).");
+                    Warn((DiagnosticLanguage.English ? $"Unsupported Gerber command: %{cmd[..2]}% (ignored)." : $"Comando Gerber no soportado: %{cmd[..2]}% (se ignora)."));
                 break;
         }
     }
@@ -192,7 +193,7 @@ public sealed class GerberParser
             _apertures[num] = new Aperture('M', args, name);
         else
         {
-            Warn($"Apertura D{num} usa la macro desconocida '{name}'; se trata como círculo pequeño.");
+            Warn((DiagnosticLanguage.English ? $"Aperture D{num} uses unknown macro '{name}'; treated as a small circle." : $"Apertura D{num} usa la macro desconocida '{name}'; se trata como círculo pequeño."));
             _apertures[num] = new Aperture('C', args.Length > 0 ? args : new[] { 0.1 }, null);
         }
     }
@@ -220,7 +221,7 @@ public sealed class GerberParser
                 case 70: _unit = 25.4; break;
                 case 71: _unit = 1.0; break;
                 case 54 or 55 or 90: break;
-                case 91: Warn("Coordenadas incrementales G91 no soportadas."); break;
+                case 91: Warn(DiagnosticLanguage.Text("Coordenadas incrementales G91 no soportadas.", "G91 incremental coordinates are not supported.")); break;
             }
             w = w[j..];
         }
@@ -234,7 +235,7 @@ public sealed class GerberParser
             if (code >= 10)
             {
                 _current = _apertures.TryGetValue(code, out var ap) ? ap : null;
-                if (_current == null) Warn($"Apertura D{code} no definida.");
+                if (_current == null) Warn((DiagnosticLanguage.English ? $"Aperture D{code} is undefined." : $"Apertura D{code} no definida."));
             }
             else
             {
@@ -291,14 +292,14 @@ public sealed class GerberParser
                 CloseRegionContour();
                 break;
             case 3: // flash
-                if (_inRegion) Warn("Flash dentro de región: se ignora.");
+                if (_inRegion) Warn(DiagnosticLanguage.Text("Flash dentro de región: se ignora.", "Flash inside region: ignored."));
                 else Flash(x, y);
                 break;
             case 1: // dibujar
                 if (!_hasPos) break; // sin posición previa: actúa como move
                 if (_interp == 1 || !hasIJ)
                 {
-                    if (_interp != 1 && !hasIJ) Warn("Arco sin I/J: se traza recto.");
+                    if (_interp != 1 && !hasIJ) Warn(DiagnosticLanguage.Text("Arco sin I/J: se traza recto.", "Arc without I/J: drawn straight."));
                     DrawSegment(new Point64(_x, _y), new Point64(x, y));
                 }
                 else
@@ -320,10 +321,10 @@ public sealed class GerberParser
         }
         if (a == b) return;
         _img.Segments.Add((Geo.MmPt(a), Geo.MmPt(b)));
-        if (_current == null) { Warn("Trazo sin apertura seleccionada."); return; }
+        if (_current == null) { Warn(DiagnosticLanguage.Text("Trazo sin apertura seleccionada.", "Trace without selected aperture.")); return; }
         double width = (_current.Kind == 'C' ? _current.W : Math.Min(_current.W, _current.H)) * _unit;
         if (_current.Kind != 'C')
-            Warn($"Trazo con apertura tipo '{_current.Kind}': se usa ancho {width:0.###} mm con extremos redondos.");
+            Warn((DiagnosticLanguage.English ? $"Trace with aperture type '{_current.Kind}': using width {width:0.###} mm with rounded ends." : $"Trazo con apertura tipo '{_current.Kind}': se usa ancho {width:0.###} mm con extremos redondos."));
         if (width <= 0) return;
         AddBatch(Geo.StrokeSegment(a, b, width));
     }
@@ -388,7 +389,7 @@ public sealed class GerberParser
 
     private void Flash(long x, long y)
     {
-        if (_current == null) { Warn("Flash sin apertura seleccionada."); return; }
+        if (_current == null) { Warn(DiagnosticLanguage.Text("Flash sin apertura seleccionada.", "Flash without selected aperture.")); return; }
         double cx = Geo.Mm(x), cy = Geo.Mm(y);
         var ap = _current;
         if (ap.Kind == 'M')
@@ -462,7 +463,7 @@ public sealed class GerberParser
             }
             catch (Exception)
             {
-                Warn($"Expresión de macro '{macroName}' no entendida: '{line}'.");
+                Warn((DiagnosticLanguage.English ? $"Unrecognised macro expression '{macroName}': '{line}'." : $"Expresión de macro '{macroName}' no entendida: '{line}'."));
                 continue;
             }
             int code = (int)f[0];
@@ -569,7 +570,7 @@ public sealed class GerberParser
                 return Geo.Difference(ring, cross);
             }
             default:
-                Warn($"Primitiva {code} de la macro '{macroName}' no soportada (se ignora).");
+                Warn((DiagnosticLanguage.English ? $"Primitive {code} of macro '{macroName}' unsupported (ignored)." : $"Primitiva {code} de la macro '{macroName}' no soportada (se ignora)."));
                 return new Paths64();
         }
     }

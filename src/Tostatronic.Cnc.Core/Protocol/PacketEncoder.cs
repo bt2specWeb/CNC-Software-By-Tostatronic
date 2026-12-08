@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 namespace Tostatronic.Cnc.Core.Protocol;
 
 /// <summary>
@@ -35,14 +36,14 @@ public static class PacketEncoder
     public static byte[] EncodeMove(byte header, IReadOnlyList<StepCommand> commands)
     {
         if (commands.Count != CommandsPerPacket)
-            throw new ArgumentException($"Un paquete lleva exactamente {CommandsPerPacket} comandos.", nameof(commands));
+            throw new ArgumentException((DiagnosticLanguage.English ? $"A packet contains exactly {CommandsPerPacket} commands." : $"Un paquete lleva exactamente {CommandsPerPacket} comandos."), nameof(commands));
         return EncodeMove(header, commands[0], commands[1], commands[2]);
     }
 
     public static byte[] EncodeSettings(int performance)
     {
         if (performance is < 2 or > 20)
-            throw new ArgumentOutOfRangeException(nameof(performance), "El rendimiento va de 2 a 20.");
+            throw new ArgumentOutOfRangeException(nameof(performance), DiagnosticLanguage.Text("El rendimiento va de 2 a 20.", "Performance must be between 2 and 20."));
         return new[] { SettingsHeader, (byte)performance };
     }
 
@@ -50,7 +51,7 @@ public static class PacketEncoder
     {
         int ax = Math.Abs(c.Dx), ay = Math.Abs(c.Dy), az = Math.Abs(c.Dz);
         if (ax > MaxStepsPerCommand || ay > MaxStepsPerCommand || az > MaxStepsPerCommand)
-            throw new ArgumentOutOfRangeException(nameof(c), $"Comando fuera de rango (máx ±{MaxStepsPerCommand} pasos): {c}");
+            throw new ArgumentOutOfRangeException(nameof(c), (DiagnosticLanguage.English ? $"Command out of range (max ±{MaxStepsPerCommand} steps): {c}" : $"Comando fuera de rango (máx ±{MaxStepsPerCommand} pasos): {c}"));
 
         int b1 = ax + (c.Dx < 0 ? 16 : 0);
         int b2 = ay + (c.Dy < 0 ? 16 : 0) + (c.Dz < 0 ? 64 : 0) + (c.Spindle ? 128 : 0);
@@ -70,7 +71,7 @@ public static class PacketEncoder
     public static StepCommand[] DecodeMove(byte[] packet)
     {
         if (packet.Length != MovePacketLength)
-            throw new ArgumentException("Paquete de movimiento inválido.", nameof(packet));
+            throw new ArgumentException(DiagnosticLanguage.Text("Paquete de movimiento inválido.", "Invalid motion packet."), nameof(packet));
         var result = new StepCommand[CommandsPerPacket];
         for (int i = 0; i < CommandsPerPacket; i++)
             result[i] = DecodeCommand(packet[1 + 2 * i], packet[2 + 2 * i]);

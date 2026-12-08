@@ -12,6 +12,15 @@ public sealed class CamPreset
 {
     public string Name { get; set; } = "V-bit 0.3 mm (ancho efectivo 0.2) — probado";
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string DisplayName => !Tostatronic.Cnc.Core.DiagnosticLanguage.English ? Name : Name switch
+    {
+        "V-bit 0.3 mm (ancho efectivo 0.2) — probado" => "V-bit 0.3 mm (effective width 0.2) — tested",
+        "V-bit ancho efectivo 0.3" => "V-bit effective width 0.3",
+        "V-bit ancho efectivo 0.1 (pistas finas)" => "V-bit effective width 0.1 (fine traces)",
+        _ => Name,
+    };
+
     // aislamiento
     public double ToolMm { get; set; } = 0.2;     // ancho efectivo de la punta
     public double DepthMm { get; set; } = 0.10;

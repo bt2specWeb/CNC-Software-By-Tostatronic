@@ -1,3 +1,4 @@
+using Tostatronic.Cnc.Core;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -121,7 +122,7 @@ public sealed class SimulatedGrbl : ISerialLink
 
     public void Write(byte[] data)
     {
-        if (!IsOpen) throw new InvalidOperationException("Simulador no abierto.");
+        if (!IsOpen) throw new InvalidOperationException(DiagnosticLanguage.Text("Simulador no abierto.", "Simulator not open."));
         foreach (byte b in data)
         {
             switch (b)
