@@ -128,17 +128,17 @@
                             <TextBox Grid.Column="1" Text="{Binding TargetX, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Height="28">
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding GoToXCommand}"/></TextBox.InputBindings>
                             </TextBox>
-                            <Button Grid.Column="2" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Margin="4,0,12,0" Command="{Binding GoToXCommand}" ToolTip="{DynamicResource Ui_Move_X_only_4badf7c6}"/>
+                            <Button Grid.Column="2" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Padding="2,0" Margin="4,0,12,0" Command="{Binding GoToXCommand}" ToolTip="{DynamicResource Ui_Move_X_only_4badf7c6}"/>
                             <TextBlock Grid.Column="3" Text="Y" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                             <TextBox Grid.Column="4" Text="{Binding TargetY, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Height="28">
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding GoToYCommand}"/></TextBox.InputBindings>
                             </TextBox>
-                            <Button Grid.Column="5" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Margin="4,0,12,0" Command="{Binding GoToYCommand}" ToolTip="{DynamicResource Ui_Move_Y_only_b2d55d01}"/>
+                            <Button Grid.Column="5" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Padding="2,0" Margin="4,0,12,0" Command="{Binding GoToYCommand}" ToolTip="{DynamicResource Ui_Move_Y_only_b2d55d01}"/>
                             <TextBlock Grid.Column="6" Text="Z" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedBrush}"/>
                             <TextBox Grid.Column="7" Text="{Binding TargetZ, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" Height="28">
                                 <TextBox.InputBindings><KeyBinding Key="Enter" Command="{Binding GoToZCommand}"/></TextBox.InputBindings>
                             </TextBox>
-                            <Button Grid.Column="8" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Margin="4,0,0,0" Command="{Binding GoToZCommand}" ToolTip="{DynamicResource Ui_Move_Z_only_21d77b2d}"/>
+                            <Button Grid.Column="8" Content="{DynamicResource Ui_Go_96e58e54}" Width="34" Height="28" Padding="2,0" Margin="4,0,0,0" Command="{Binding GoToZCommand}" ToolTip="{DynamicResource Ui_Move_Z_only_21d77b2d}"/>
                         </Grid>
                         <DockPanel Margin="0,8,0,0">
                             <Button DockPanel.Dock="Right" Content="{DynamicResource Ui_Go_to_X_Y_Z_f34f8a90}" Style="{StaticResource AccentButton}"
@@ -203,10 +203,10 @@
                         <Button Margin="0,12,0,0" Height="42" Command="{Binding ToggleSpindleCommand}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Setter Property="Content" Value="HUSILLO: APAGADO"/>
+                                    <Setter Property="Content" Value="{DynamicResource Ui_SpindleOff}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding SpindleOn}" Value="True">
-                                            <Setter Property="Content" Value="HUSILLO: ENCENDIDO ⟳"/>
+                                            <Setter Property="Content" Value="{DynamicResource Ui_SpindleOn}"/>
                                             <Setter Property="Background" Value="#7A5B1C"/>
                                             <Setter Property="BorderBrush" Value="{StaticResource WarnBrush}"/>
                                         </DataTrigger>
@@ -322,8 +322,9 @@
                         <TextBlock Text="Language / Idioma" VerticalAlignment="Center" Margin="0,0,6,0"/>
                         <ComboBox x:Name="LanguageChoice" Width="100"
                                   IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}">
-                            <ComboBoxItem Content="English"/>
-                            <ComboBoxItem Content="Español"/>
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" Foreground="Black"/></DataTemplate>
+                            </ComboBox.ItemTemplate>
                         </ComboBox>
                         <Button Content="{DynamicResource Ui_SaveLanguage}" Click="SaveLanguage_Click"
                                 IsEnabled="{Binding IsConnected, Converter={StaticResource Inverse}}" Margin="6,0,0,0"/>

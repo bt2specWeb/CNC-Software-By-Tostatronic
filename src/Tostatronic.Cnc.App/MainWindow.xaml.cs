@@ -19,6 +19,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = new MainViewModel();
         DataContext = _vm;
+        LanguageChoice.ItemsSource = new[] { "English", "Español" };
         LanguageChoice.SelectedIndex = LanguageSettings.English ? 0 : 1;
         _vm.ConsoleScrollRequested += () =>
         {

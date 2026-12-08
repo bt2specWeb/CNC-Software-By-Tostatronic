@@ -125,4 +125,6 @@
     <sys:String x:Key="Ui_Zero_X_Y_Z_ff709701">Cero X Y Z</sys:String>
     <sys:String x:Key="Ui_probe_contact_raise_Z_df5d8493">⚠ sonda en contacto: sube Z+</sys:String>
     <sys:String x:Key="Ui_SaveLanguage">Guardar para el próximo inicio</sys:String>
+    <sys:String x:Key="Ui_SpindleOff">HUSILLO: APAGADO</sys:String>
+    <sys:String x:Key="Ui_SpindleOn">HUSILLO: ENCENDIDO ⟳</sys:String>
 </ResourceDictionary>

@@ -125,4 +125,6 @@
     <sys:String x:Key="Ui_Zero_X_Y_Z_ff709701">Zero X Y Z</sys:String>
     <sys:String x:Key="Ui_probe_contact_raise_Z_df5d8493">⚠ probe contact: raise Z+</sys:String>
     <sys:String x:Key="Ui_SaveLanguage">Save for next launch</sys:String>
+    <sys:String x:Key="Ui_SpindleOff">SPINDLE: OFF</sys:String>
+    <sys:String x:Key="Ui_SpindleOn">SPINDLE: ON ⟳</sys:String>
 </ResourceDictionary>
